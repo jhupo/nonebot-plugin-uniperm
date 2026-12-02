@@ -20,6 +20,9 @@ __plugin_meta__ = PluginMetadata(
 
 from . import commands as _commands  # noqa: F401
 from . import models as _models  # noqa: F401
+from .adapters import register_dingtalk_uniseg
+
+register_dingtalk_uniseg()
 from .commands import dispatch_perm, perm_alc, perm_cmd
 from .depends import PermCtx, check_perm, explain_perm, perm_guard, require_perm
 from .exceptions import (

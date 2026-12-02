@@ -4,6 +4,7 @@ from nonebot.adapters import Bot, Event
 
 from ..schemas import SubjectEntry
 from .dingtalk import resolve_dingtalk_session
+from .dingtalk_uniseg import register_dingtalk_uniseg
 
 _ADAPTER_RESOLVERS = {
     "dingtalk": resolve_dingtalk_session,
@@ -19,4 +20,4 @@ def resolve_adapter_session(bot: Bot, event: Event) -> tuple[Any | None, list[Su
     return resolver(bot, event)
 
 
-__all__ = ["resolve_adapter_session", "resolve_dingtalk_session"]
+__all__ = ["register_dingtalk_uniseg", "resolve_adapter_session", "resolve_dingtalk_session"]
