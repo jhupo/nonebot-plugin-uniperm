@@ -1,0 +1,64 @@
+[build-system]
+requires = ["hatchling>=1.24.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "nonebot-plugin-uniperm"
+version = "0.1.0"
+description = "Cross-platform RBAC and permission-node engine for NoneBot2 built on Alconna, Uninfo, and ORM."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10,<3.14"
+keywords = ["nonebot", "nonebot2", "plugin", "permission", "rbac", "uninfo", "alconna"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: AsyncIO",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Typing :: Typed",
+]
+dependencies = [
+    "nonebot2>=2.5.0,<3.0.0",
+    "nonebot-plugin-alconna>=0.59.0",
+    "arclet-alconna>=1.8.44,<2.0.0",
+    "nonebot-plugin-uninfo>=0.11.0",
+    "nonebot-plugin-orm>=0.7.5",
+    "sqlalchemy>=2.0.0",
+    "pydantic>=2.0.0",
+    "tarina>=0.6.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/jhupo/nonebot-plugin-uniperm"
+Repository = "https://github.com/jhupo/nonebot-plugin-uniperm"
+
+[project.optional-dependencies]
+sqlite = [
+    "aiosqlite>=0.20.0",
+]
+dev = [
+    "pytest>=8.2.0",
+    "pytest-asyncio>=0.23.0",
+    "ruff>=0.9.0",
+    "aiosqlite>=0.20.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/uniperm"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E402"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
