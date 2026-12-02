@@ -5,6 +5,7 @@ from typing import Any
 
 from nonebot.adapters import Bot, Event
 
+from .adapters import resolve_adapter_session
 from .exceptions import InvalidDurationError, InvalidSubjectError
 from .models import utcnow
 from .registry import registry
@@ -167,6 +168,12 @@ def extract_fallback_subjects(bot: Bot, event: Event) -> list[SubjectEntry]:
     return entries
 
 
+def _uninfo_supports_adapter(bot: Bot) -> bool:
+    from nonebot_plugin_uninfo.adapters import INFO_FETCHER_MAPPING
+
+    return bot.adapter.get_name() in INFO_FETCHER_MAPPING
+
+
 async def resolve_perm_context(
     bot: Bot,
     event: Event,
@@ -175,17 +182,22 @@ async def resolve_perm_context(
 ) -> PermContext:
     """Resolve unified user/scene info and ordered subjects for an incoming event."""
     resolved_session = session
-    if resolved_session is None:
+    adapter_entries: list[SubjectEntry] = []
+
+    if resolved_session is None and _uninfo_supports_adapter(bot):
         from nonebot_plugin_uninfo.params import get_session
 
         resolved_session = await get_session(bot, event)
+
+    if resolved_session is None:
+        resolved_session, adapter_entries = resolve_adapter_session(bot, event)
 
     if resolved_session is not None:
         base_entries = extract_subjects_from_session(resolved_session)
     else:
         base_entries = extract_fallback_subjects(bot, event)
 
-    extra_entries: list[SubjectEntry] = []
+    extra_entries: list[SubjectEntry] = list(adapter_entries)
     for provider in registry.providers():
         out = provider(bot, event, resolved_session)
         if inspect.isawaitable(out):
