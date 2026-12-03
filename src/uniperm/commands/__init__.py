@@ -1,7 +1,10 @@
+from collections.abc import Awaitable, Callable
+
 from arclet.alconna import Arparma
 from nonebot.adapters import Bot, Event
+from nonebot.matcher import Matcher
 
-from .definition import perm_alc, perm_cmd
+from .definition import format_perm_help, perm_alc, perm_cmd
 from .grant_cmds import exec_assign, exec_grant, exec_revoke, exec_rules, exec_unassign
 from .inspect_cmds import exec_check, exec_nodes, exec_whoami
 from .role_cmds import (
@@ -14,44 +17,44 @@ from .role_cmds import (
     exec_role_uninherit,
 )
 
+_Dispatcher = Callable[[Arparma, Bot, Event], Awaitable[str]]
+
+_DISPATCH_TABLE: tuple[tuple[str, _Dispatcher], ...] = (
+    ("whoami", lambda _a, b, e: exec_whoami(b, e)),
+    ("nodes", lambda a, _b, _e: exec_nodes(a)),
+    ("check", lambda a, b, e: exec_check(a, b, e)),
+    ("rules", lambda a, b, e: exec_rules(a, b, e)),
+    ("grant", lambda a, b, e: exec_grant(a, b, e)),
+    ("revoke", lambda a, b, e: exec_revoke(a, b, e)),
+    ("assign", lambda a, b, e: exec_assign(a, b, e)),
+    ("unassign", lambda a, b, e: exec_unassign(a, b, e)),
+    ("role.create", lambda a, _b, _e: exec_role_create(a)),
+    ("role.delete", lambda a, _b, _e: exec_role_delete(a)),
+    ("role.list", lambda _a, _b, _e: exec_role_list()),
+    ("role.grant", lambda a, b, e: exec_role_grant(a, b, e)),
+    ("role.revoke", lambda a, _b, _e: exec_role_revoke(a)),
+    ("role.inherit", lambda a, _b, _e: exec_role_inherit(a)),
+    ("role.uninherit", lambda a, _b, _e: exec_role_uninherit(a)),
+)
+
 
 async def dispatch_perm(arp: Arparma, bot: Bot, event: Event) -> str:
     """Dispatch a parsed /perm Arparma result to its executor."""
-    if arp.find("whoami"):
-        return await exec_whoami(bot, event)
-    if arp.find("nodes"):
-        return await exec_nodes(arp)
-    if arp.find("check"):
-        return await exec_check(arp, bot, event)
-    if arp.find("rules"):
-        return await exec_rules(arp, bot, event)
-    if arp.find("grant"):
-        return await exec_grant(arp, bot, event)
-    if arp.find("revoke"):
-        return await exec_revoke(arp, bot, event)
-    if arp.find("assign"):
-        return await exec_assign(arp, bot, event)
-    if arp.find("unassign"):
-        return await exec_unassign(arp, bot, event)
-    if arp.find("role.create"):
-        return await exec_role_create(arp)
-    if arp.find("role.delete"):
-        return await exec_role_delete(arp)
-    if arp.find("role.list"):
-        return await exec_role_list()
-    if arp.find("role.grant"):
-        return await exec_role_grant(arp, bot, event)
-    if arp.find("role.revoke"):
-        return await exec_role_revoke(arp)
-    if arp.find("role.inherit"):
-        return await exec_role_inherit(arp)
-    if arp.find("role.uninherit"):
-        return await exec_role_uninherit(arp)
-    return perm_alc.get_help()
+    for path, handler in _DISPATCH_TABLE:
+        if arp.find(path):
+            return await handler(arp, bot, event)
+    return format_perm_help(arp)
+
+
+@perm_cmd.handle()
+async def _on_perm_help(arp: Arparma, matcher: Matcher) -> None:
+    """Fallback returning compact tiered help for `/perm` or `/perm role`."""
+    await matcher.finish(format_perm_help(arp))
 
 
 __all__ = [
     "dispatch_perm",
+    "format_perm_help",
     "perm_alc",
     "perm_cmd",
 ]

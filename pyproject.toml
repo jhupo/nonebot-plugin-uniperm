@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "nonebot-plugin-uniperm"
-version = "0.1.2"
+version = "0.1.3"
 description = "Cross-platform RBAC and permission-node engine for NoneBot2 built on Alconna, Uninfo, and ORM."
 readme = "README.md"
 license = { file = "LICENSE" }
