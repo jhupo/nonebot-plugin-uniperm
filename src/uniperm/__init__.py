@@ -1,126 +1,89 @@
+"""uniperm：跨平台统一权限引擎。
+
+业务侧只需要：
+- 声明权限节点：`declare(NodeSpec("kb.write"))`
+- 保护事件处理器：`require_perm("kb.write")` 或 `handle(perm_guard("kb.write"))`
+- 拒绝文案：`on_deny(ctx, decision) -> str | None`
+"""
+
 from nonebot import require
 from nonebot.plugin import PluginMetadata
 
-require("nonebot_plugin_orm")
 require("nonebot_plugin_alconna")
+require("nonebot_plugin_orm")
 require("nonebot_plugin_uninfo")
 
-from .config import Config, plugin_config
-from .i18n import t
+# 注册 `/perm` 命令处理器。
+from . import (
+    commands,  # noqa: E402,F401
+    integrations,  # noqa: E402,F401
+)
+from .config import Config  # noqa: E402
+from .decision import Decision, RuleRecord  # noqa: E402
+from .dependencies import DenyHandler, PermCtx, explain, perm_guard, require_perm  # noqa: E402
+from .errors import ErrorCode, UniPermError  # noqa: E402
+from .i18n import t  # noqa: E402
+from .nodes import NodeSpec, declare  # noqa: E402
+from .store import (  # noqa: E402
+    RoleInfo,
+    SubjectSummary,
+    add_role_inheritance,
+    assign_role,
+    create_role,
+    delete_role,
+    grant_role_permission,
+    grant_subject,
+    list_roles,
+    list_rules,
+    remove_role_inheritance,
+    revoke_role_permission,
+    revoke_subject,
+    subject_summary,
+    unassign_role,
+)
+from .subjects import PermContext, SubjectEntry, SubjectKind  # noqa: E402
+from .utils import Effect  # noqa: E402
 
 __plugin_meta__ = PluginMetadata(
     name=t("plugin.name"),
     description=t("plugin.description"),
     usage=t("plugin.usage"),
-    type="application",
+    type="library",
     homepage="https://github.com/jhupo/nonebot-plugin-uniperm",
     config=Config,
     supported_adapters=None,
 )
 
-from . import commands as _commands  # noqa: F401
-from . import models as _models  # noqa: F401
-from .adapters import register_dingtalk_uniseg
-
-register_dingtalk_uniseg()
-from .commands import dispatch_perm, perm_alc, perm_cmd
-from .depends import PermCtx, check_perm, explain_perm, perm_guard, require_perm
-from .exceptions import (
-    CyclicInheritanceError,
-    InvalidDurationError,
-    InvalidNodeError,
-    InvalidSubjectError,
-    RoleAlreadyExistsError,
-    RoleNotFoundError,
-    UniPermError,
-)
-from .registry import (
-    get_node,
-    list_nodes,
-    register_node,
-    register_subject_provider,
-    remove_subject_provider,
-)
-from .schemas import (
-    Effect,
-    EvalResult,
-    PermContext,
-    PermNodeSpec,
-    RoleInfo,
-    RuleRecord,
-    SubjectEntry,
-)
-from .services import (
-    GrantService,
-    PolicyEngine,
-    RoleService,
-    UniPermService,
-    add_role_inheritance,
-    assign_role,
-    create_role,
-    delete_role,
-    evaluate_subjects,
-    get_subject_summary,
-    grant_role_permission,
-    grant_subject,
-    list_roles,
-    remove_role_inheritance,
-    revoke_role_permission,
-    revoke_subject,
-    unassign_role,
-    uniperm_service,
-)
-from .subjects import parse_duration, resolve_perm_context
-
 __all__ = [
     "Config",
-    "CyclicInheritanceError",
+    "Decision",
+    "DenyHandler",
     "Effect",
-    "EvalResult",
-    "GrantService",
-    "InvalidDurationError",
-    "InvalidNodeError",
-    "InvalidSubjectError",
+    "ErrorCode",
+    "NodeSpec",
     "PermContext",
     "PermCtx",
-    "PermNodeSpec",
-    "PolicyEngine",
-    "RoleAlreadyExistsError",
     "RoleInfo",
-    "RoleNotFoundError",
-    "RoleService",
     "RuleRecord",
     "SubjectEntry",
+    "SubjectKind",
+    "SubjectSummary",
     "UniPermError",
-    "UniPermService",
     "add_role_inheritance",
     "assign_role",
-    "check_perm",
     "create_role",
+    "declare",
     "delete_role",
-    "dispatch_perm",
-    "evaluate_subjects",
-    "explain_perm",
-    "get_node",
-    "get_subject_summary",
+    "explain",
     "grant_role_permission",
     "grant_subject",
-    "list_nodes",
     "list_roles",
-    "parse_duration",
-    "perm_alc",
-    "perm_cmd",
+    "list_rules",
     "perm_guard",
-    "plugin_config",
-    "register_node",
-    "register_subject_provider",
     "remove_role_inheritance",
-    "remove_subject_provider",
     "require_perm",
-    "resolve_perm_context",
     "revoke_role_permission",
     "revoke_subject",
-    "t",
+    "subject_summary",
     "unassign_role",
-    "uniperm_service",
 ]

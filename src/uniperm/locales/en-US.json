@@ -8,16 +8,16 @@
     "cmd": {
       "perm": {
         "desc": "Manage cross-platform RBAC roles, subjects, and permission nodes",
-        "example": "/perm grant user:Ding:staff01 knowledge.write --ttl 24h"
+        "example": "/perm grant me knowledge.write --ttl 24h"
       },
       "whoami": {
         "help": "Show current user identity, scene info, and resolved subject chain"
       },
       "nodes": {
-        "help": "List registered permission nodes"
+        "help": "List declared permission nodes"
       },
       "check": {
-        "help": "Evaluate a permission node and print match trace"
+        "help": "Evaluate a permission node for yourself and print the match trace"
       },
       "rules": {
         "help": "List direct permission rules and assigned roles for a subject"
@@ -29,18 +29,18 @@
         "help": "Revoke a direct permission node from a subject"
       },
       "assign": {
-        "help": "Assign an RBAC role group to a subject"
+        "help": "Assign an RBAC role to a subject"
       },
       "unassign": {
-        "help": "Remove an RBAC role group from a subject"
+        "help": "Remove an RBAC role from a subject"
       },
       "role": {
-        "help": "Manage RBAC role groups, permissions, and inheritance",
-        "create": "Create a new role group",
-        "delete": "Delete an existing role group",
-        "list": "List all role groups",
-        "grant": "Grant or deny a permission node on a role group",
-        "revoke": "Revoke a permission node from a role group",
+        "help": "Manage RBAC roles, permissions, and inheritance",
+        "create": "Create a new role",
+        "delete": "Delete an existing role",
+        "list": "List all roles",
+        "grant": "Grant or deny a permission node on a role",
+        "revoke": "Revoke a permission node from a role",
         "inherit": "Add parent role inheritance to a child role",
         "uninherit": "Remove parent role inheritance from a child role"
       },
@@ -49,14 +49,13 @@
         "ttl": "Optional expiration duration (e.g. 30m, 24h, 7d)",
         "desc": "Role description",
         "priority": "Role priority (higher wins within the same subject)",
-        "subject": "Evaluate against a specific subject key instead of yourself"
+        "prefix": "Only list permission nodes under this prefix"
       }
     },
     "reply": {
-      "denied": "Permission denied: missing '{node}'.",
       "whoami": "User: {user}\nScene: {scene}\nScope: {scope}\nPlatform Roles: {roles}\nSubject Chain (high -> low):\n{subjects}",
-      "nodes_empty": "No registered permission nodes found.",
-      "nodes_header": "Registered Permission Nodes ({count}):",
+      "nodes_empty": "No declared permission nodes found.",
+      "nodes_header": "Declared Permission Nodes ({count}):",
       "nodes_item": "- {node} [default={default}] {desc}",
       "check_result": "Check '{node}': {verdict}\nReason: {reason}\nMatched Subject: {subject}\nMatched Rule: {rule}\nChecked Chain: {chain}",
       "verdict_allow": "ALLOWED",
@@ -67,27 +66,25 @@
       "rules_item": "- {node} => {effect}{exp}",
       "granted": "Set '{node}' => {effect} for '{subject}'{exp}.",
       "revoked": "Revoked '{node}' from '{subject}'.",
-      "not_found_rule": "Rule '{node}' was not found on '{subject}'.",
       "assigned": "Assigned role '{role}' to '{subject}'{exp}.",
       "unassigned": "Unassigned role '{role}' from '{subject}'.",
-      "not_assigned": "Role '{role}' was not assigned to '{subject}'.",
       "role_created": "Created role '{name}' (priority={priority}).",
       "role_deleted": "Deleted role '{name}'.",
-      "roles_empty": "No role groups defined.",
-      "roles_header": "Role Groups ({count}):",
+      "roles_empty": "No roles defined.",
+      "roles_header": "Roles ({count}):",
       "roles_item": "- {name} (priority={priority}, parents={parents}, rules={rules}) {desc}",
       "role_granted": "Set '{node}' => {effect} on role '{role}'{exp}.",
       "role_revoked": "Revoked '{node}' from role '{role}'.",
-      "role_rule_missing": "Rule '{node}' was not found on role '{role}'.",
       "role_inherited": "Role '{child}' now inherits from '{parent}'.",
-      "role_uninherited": "Removed inheritance '{child}' -> '{parent}'.",
-      "role_inherit_missing": "Inheritance '{child}' -> '{parent}' was not found."
+      "role_uninherited": "Removed inheritance '{child}' -> '{parent}'."
     },
     "error": {
       "internal_error": "Internal error: {reason}",
-      "role_already_exists": "Role '{name}' already exists.",
-      "role_not_found": "Role '{name}' does not exist.",
+      "denied": "Permission denied: missing permission node '{node}'.",
+      "role_already_exists": "Role '{role}' already exists.",
+      "role_not_found": "Role '{role}' does not exist.",
       "cyclic_inheritance": "Cannot inherit '{child}' -> '{parent}': cycle detected.",
+      "node_conflict": "Permission node '{node}' was already declared with a different spec.",
       "invalid_node": "Invalid permission node: '{node}'.",
       "invalid_duration": "Invalid TTL duration '{raw}' (use e.g. 30m, 24h, 7d).",
       "invalid_subject": "Invalid subject key: '{subject}'."

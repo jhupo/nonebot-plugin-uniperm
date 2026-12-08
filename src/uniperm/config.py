@@ -1,14 +1,18 @@
+"""uniperm 的 nonebot 配置项。"""
+
 from nonebot import get_plugin_config
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
+
+from .utils import Effect
 
 
 class Config(BaseModel):
-    """Configuration for nonebot-plugin-uniperm."""
+    """`UNIPERM_*` 环境变量对应的配置。"""
 
+    uniperm_default_effect: Effect = Effect.DENY
+    uniperm_cache_ttl_seconds: int = 300
+    uniperm_cache_max_entries: int = 4096
     uniperm_superuser_bypass: bool = True
-    uniperm_default_effect: str = Field(default="deny", pattern="^(allow|deny)$")
-    uniperm_deny_reply: bool = True
-    uniperm_cache_ttl_seconds: int = Field(default=300, ge=0)
 
 
 plugin_config = get_plugin_config(Config)

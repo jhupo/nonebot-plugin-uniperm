@@ -30,7 +30,7 @@ jobs:
       - name: Install dependencies and verify tests
         run: |
           uv venv --python 3.12
-          uv pip install -e ".[dev]"
+          uv pip install -e ".[dev,dingtalk]"
           .venv/bin/ruff check src tests
           .venv/bin/pytest -v
 

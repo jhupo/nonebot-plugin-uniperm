@@ -1,244 +1,204 @@
-import inspect
-import re
-from datetime import datetime, timedelta
-from typing import Any
+"""主体模型：主体键语法、主体链与 `PermContext`。
 
+主体键是 uniperm 落库的唯一标识，因此语法必须严格：写命令时校验，读命令时构造，
+两边共用 `SubjectEntry.parse()`，不允许出现「写进去永远匹配不上」的键。
+"""
+
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from enum import StrEnum
+
+from nonebot import logger
 from nonebot.adapters import Bot, Event
+from nonebot_plugin_uninfo.model import Session
 
-from .adapters import resolve_adapter_session
-from .exceptions import InvalidDurationError, InvalidSubjectError
-from .models import utcnow
-from .registry import registry
-from .schemas import PermContext, SubjectEntry
+from .errors import ErrorCode, UniPermError
 
-_DURATION_RE = re.compile(r"^(\d+)\s*([smhdw])$", re.IGNORECASE)
-_DURATION_UNITS: dict[str, str] = {
-    "s": "seconds",
-    "m": "minutes",
-    "h": "hours",
-    "d": "days",
-    "w": "weeks",
+
+class SubjectKind(StrEnum):
+    """主体类型。"""
+
+    SCENE_USER = "scene_user"
+    USER = "user"
+    SCENE_ROLE = "scene_role"
+    ROLE = "role"
+    SCENE = "scene"
+    SCENE_TYPE = "scene_type"
+    SCOPE = "scope"
+    DEFAULT = "default"
+
+
+# 判定时从最具体到最宽泛遍历；数字越小越具体。
+SUBJECT_PRIORITY: Mapping[SubjectKind, int] = {
+    SubjectKind.SCENE_USER: 10,
+    SubjectKind.USER: 20,
+    SubjectKind.SCENE_ROLE: 50,
+    SubjectKind.ROLE: 60,
+    SubjectKind.SCENE: 70,
+    SubjectKind.SCENE_TYPE: 80,
+    SubjectKind.SCOPE: 90,
+    SubjectKind.DEFAULT: 100,
 }
 
-_SCENE_TYPE_LABELS: dict[int, str] = {
-    0: "private",
-    1: "group",
-    2: "guild",
-    3: "channel",
-    4: "channel",
-    5: "channel",
+# 键前缀 + 段数 -> 主体类型。`user` / `role` 的 4 段形式带场景，3 段不带。
+_KEY_SHAPES: Mapping[tuple[str, int], SubjectKind] = {
+    ("user", 4): SubjectKind.SCENE_USER,
+    ("user", 3): SubjectKind.USER,
+    ("role", 4): SubjectKind.SCENE_ROLE,
+    ("role", 3): SubjectKind.ROLE,
+    ("scene", 3): SubjectKind.SCENE,
+    ("scene_type", 3): SubjectKind.SCENE_TYPE,
+    ("scope", 2): SubjectKind.SCOPE,
+    ("default", 1): SubjectKind.DEFAULT,
 }
 
 
-def parse_duration(raw: str | None) -> datetime | None:
-    """Parse human duration like '30m', '24h', '7d' into a UTC expiration timestamp."""
-    if raw is None:
-        return None
-    cleaned = raw.strip()
-    if not cleaned:
-        return None
-    match = _DURATION_RE.match(cleaned)
-    if not match:
-        raise InvalidDurationError(raw)
-    amount = int(match.group(1))
-    if amount <= 0:
-        raise InvalidDurationError(raw)
-    unit_key = _DURATION_UNITS[match.group(2).lower()]
-    return utcnow() + timedelta(**{unit_key: amount})
+@dataclass(frozen=True)
+class SubjectEntry:
+    """主体链上的一环。"""
+
+    key: str
+    kind: SubjectKind
+    priority: int
+    label: str
+
+    @classmethod
+    def parse(cls, raw: str) -> "SubjectEntry":
+        """校验并归一一个主体键。scope 段统一小写。"""
+        text = raw.strip()
+        parts = text.split(":")
+        if not text or any(not part or any(ch.isspace() for ch in part) for part in parts):
+            raise UniPermError(ErrorCode.INVALID_SUBJECT, subject=raw)
+        kind = _KEY_SHAPES.get((parts[0], len(parts)))
+        if kind is None:
+            raise UniPermError(ErrorCode.INVALID_SUBJECT, subject=raw)
+        if kind is SubjectKind.DEFAULT:
+            key = "default"
+        else:
+            parts[1] = parts[1].lower()
+            key = ":".join(parts)
+        return cls(
+            key=key,
+            kind=kind,
+            priority=SUBJECT_PRIORITY[kind],
+            label=key,
+        )
 
 
-def normalize_subject_key(raw: str) -> str:
-    cleaned = raw.strip()
-    if not cleaned or any(ch.isspace() for ch in cleaned):
-        raise InvalidSubjectError(raw)
-    return cleaned
+def _scope_text(scope: object) -> str:
+    """平台作用域文本：兼容 `SupportScope` 枚举与裸字符串，统一小写。"""
+    return str(getattr(scope, "value", scope)).strip().lower()
 
 
-def _scene_type_name(scene: Any) -> str:
-    raw_type = getattr(scene, "type", None)
-    if raw_type is None:
-        return "unknown"
-    val = getattr(raw_type, "value", raw_type)
-    if isinstance(val, int):
-        return _SCENE_TYPE_LABELS.get(val, "unknown")
-    return str(val).lower()
+def build_subject_chain(session: Session) -> tuple[SubjectEntry, ...]:
+    """把 uninfo 的 `Session` 翻译成一条从最具体到最宽泛的主体链。
 
-
-def extract_subjects_from_session(session: Any) -> list[SubjectEntry]:
-    """Derive the ordered subject chain (most specific first) from an uninfo Session."""
+    平台身份（群管理员、钉钉内部/外部）统一建模为 `Member.roles`，不另开主体类型。
+    """
     if session is None:
-        return [SubjectEntry(key="default", kind="default", priority=100, label="default")]
+        return (SubjectEntry.parse("default"),)
 
-    scope_obj = getattr(session, "scope", None)
-    scope = str(getattr(scope_obj, "value", scope_obj) or "unknown")
-    user = getattr(session, "user", None)
-    scene = getattr(session, "scene", None)
-    member = getattr(session, "member", None)
+    scope = _scope_text(session.scope)
+    user_id = (session.user.id or "").strip() or None
+    scene = session.scene
+    scene_id = (scene.id or "").strip() or None if scene else None
+    is_private = bool(scene and scene.is_private)
+    scene_type = scene.type.name.lower() if scene else None
 
-    user_id = str(user.id) if user and getattr(user, "id", None) else ""
-    user_label = str(getattr(user, "name", None) or getattr(user, "nick", None) or user_id)
-    scene_id = str(scene.id) if scene and getattr(scene, "id", None) else ""
-    scene_label = str(getattr(scene, "name", None) or scene_id)
-    scene_type = _scene_type_name(scene) if scene is not None else "unknown"
-    is_private = bool(scene and getattr(scene, "is_private", False))
-
-    entries: list[SubjectEntry] = []
-
+    raw: list[str] = []
     if user_id and scene_id and not is_private:
-        entries.append(
-            SubjectEntry(
-                key=f"user:{scope}:{scene_id}:{user_id}",
-                kind="scene_user",
-                priority=10,
-                label=f"{user_label}@{scene_label}",
-            )
-        )
+        raw.append(f"user:{scope}:{scene_id}:{user_id}")
     if user_id:
-        entries.append(
-            SubjectEntry(
-                key=f"user:{scope}:{user_id}",
-                kind="user",
-                priority=20,
-                label=user_label,
-            )
-        )
+        raw.append(f"user:{scope}:{user_id}")
 
-    roles = list(getattr(member, "roles", None) or [])
-    roles.sort(key=lambda r: int(getattr(r, "level", 0)), reverse=True)
-    for role in roles:
-        role_id = str(getattr(role, "id", "") or "").strip()
-        if not role_id:
-            continue
-        role_label = str(getattr(role, "name", None) or role_id)
-        if scene_id and not is_private:
-            entries.append(
-                SubjectEntry(
-                    key=f"role:{scope}:{scene_id}:{role_id}",
-                    kind="scene_role",
-                    priority=50,
-                    label=f"{role_label}@{scene_label}",
-                )
-            )
-        entries.append(
-            SubjectEntry(
-                key=f"role:{scope}:{role_id}",
-                kind="role",
-                priority=60,
-                label=role_label,
-            )
-        )
+    member = session.member
+    role_ids: list[str] = []
+    if member:
+        for role in sorted(member.roles, key=lambda role: role.level, reverse=True):
+            role_id = str(role.id).strip()
+            if role_id:
+                role_ids.append(role_id)
+    # 先全部场景内角色、再全部平台角色：保证链按主体优先级单调不降。
+    if scene_id and not is_private:
+        for role_id in role_ids:
+            raw.append(f"role:{scope}:{scene_id}:{role_id}")
+    for role_id in role_ids:
+        raw.append(f"role:{scope}:{role_id}")
 
     if scene_id and not is_private:
-        entries.append(
-            SubjectEntry(
-                key=f"scene:{scope}:{scene_id}",
-                kind="scene",
-                priority=70,
-                label=scene_label,
-            )
-        )
+        raw.append(f"scene:{scope}:{scene_id}")
+    if scene_type and scene_type != "unknown":
+        raw.append(f"scene_type:{scope}:{scene_type}")
+    raw.append(f"scope:{scope}")
+    raw.append("default")
 
-    if scene_type != "unknown":
-        entries.append(
-            SubjectEntry(
-                key=f"scene_type:{scope}:{scene_type}",
-                kind="scene_type",
-                priority=80,
-                label=f"{scope}:{scene_type}",
-            )
-        )
-
-    entries.append(SubjectEntry(key=f"scope:{scope}", kind="scope", priority=90, label=scope))
-    entries.append(SubjectEntry(key="default", kind="default", priority=100, label="default"))
-    return entries
+    return tuple(SubjectEntry.parse(item) for item in dict.fromkeys(raw))
 
 
-def extract_fallback_subjects(bot: Bot, event: Event) -> list[SubjectEntry]:
-    """Fallback subject resolution when an adapter has no uninfo fetcher registered."""
-    scope = bot.adapter.get_name()
-    entries: list[SubjectEntry] = []
+@dataclass(frozen=True)
+class PermContext:
+    """一次权限判定的上下文。"""
+
+    scope: str
+    user_id: str | None
+    user_name: str | None
+    scene_id: str | None
+    scene_name: str | None
+    scene_type: str | None
+    roles: tuple[str, ...]
+    subjects: tuple[SubjectEntry, ...]
+    session: Session | None = field(default=None, compare=False)
+
+
+async def resolve_context(bot: Bot, event: Event) -> PermContext:
+    """解析事件上下文。
+
+    适配器没有 uninfo 支持时（`get_session()` 返回 `None`），不抛异常、不加配置项，
+    只 `warn` 一次，主体链退化为 `(default,)`——按全局默认效果判定，最保守。
+    """
+    from nonebot_plugin_uninfo.params import get_session
+
+    session = None
     try:
-        uid = event.get_user_id()
-    except Exception:
-        uid = ""
-    if uid:
-        entries.append(SubjectEntry(key=f"user:{scope}:{uid}", kind="user", priority=20, label=uid))
-    entries.append(SubjectEntry(key=f"scope:{scope}", kind="scope", priority=90, label=scope))
-    entries.append(SubjectEntry(key="default", kind="default", priority=100, label="default"))
-    return entries
+        session = await get_session(bot, event)
+    except Exception as exc:  # 第三方信息获取失败不应让业务事件处理器崩掉
+        logger.warning(f"[uniperm] 获取 uninfo 会话失败，按无会话处理: {exc!r}")
 
+    if session is None:
+        logger.warning(
+            f"[uniperm] 适配器 {bot.adapter.get_name()!r} 无 uninfo 支持，"
+            "主体链退化为 (default,)"
+        )
+        return PermContext(
+            scope=bot.adapter.get_name().lower(),
+            user_id=_safe_user_id(event),
+            user_name=None,
+            scene_id=None,
+            scene_name=None,
+            scene_type=None,
+            roles=(),
+            subjects=(SubjectEntry.parse("default"),),
+            session=None,
+        )
 
-def _uninfo_supports_adapter(bot: Bot) -> bool:
-    from nonebot_plugin_uninfo.adapters import INFO_FETCHER_MAPPING
-
-    return bot.adapter.get_name() in INFO_FETCHER_MAPPING
-
-
-async def resolve_perm_context(
-    bot: Bot,
-    event: Event,
-    *,
-    session: Any = None,
-) -> PermContext:
-    """Resolve unified user/scene info and ordered subjects for an incoming event."""
-    resolved_session = session
-    adapter_entries: list[SubjectEntry] = []
-
-    if resolved_session is None and _uninfo_supports_adapter(bot):
-        from nonebot_plugin_uninfo.params import get_session
-
-        resolved_session = await get_session(bot, event)
-
-    if resolved_session is None:
-        resolved_session, adapter_entries = resolve_adapter_session(bot, event)
-
-    if resolved_session is not None:
-        base_entries = extract_subjects_from_session(resolved_session)
-    else:
-        base_entries = extract_fallback_subjects(bot, event)
-
-    extra_entries: list[SubjectEntry] = list(adapter_entries)
-    for provider in registry.providers():
-        out = provider(bot, event, resolved_session)
-        if inspect.isawaitable(out):
-            out = await out
-        if out:
-            extra_entries.extend(out)
-
-    merged: list[SubjectEntry] = []
-    seen_keys: set[str] = set()
-    for entry in sorted([*base_entries, *extra_entries], key=lambda e: e.priority):
-        if entry.key not in seen_keys:
-            seen_keys.add(entry.key)
-            merged.append(entry)
-
-    user = getattr(resolved_session, "user", None)
-    scene = getattr(resolved_session, "scene", None)
-    member = getattr(resolved_session, "member", None)
-    scope_obj = getattr(resolved_session, "scope", None)
-    scope = str(getattr(scope_obj, "value", scope_obj) or bot.adapter.get_name())
-
-    user_id = str(user.id) if user and getattr(user, "id", None) else None
-    if user_id is None:
-        try:
-            user_id = event.get_user_id()
-        except Exception:
-            user_id = None
-
-    member_roles = [
-        str(getattr(r, "id", ""))
-        for r in (getattr(member, "roles", None) or [])
-        if getattr(r, "id", None)
-    ]
-
+    user = session.user
+    scene = session.scene
+    member = session.member
     return PermContext(
-        user_id=user_id,
-        user_name=str(getattr(user, "name", None) or getattr(user, "nick", None) or "") or None,
-        scene_id=str(scene.id) if scene and getattr(scene, "id", None) else None,
-        scene_name=str(getattr(scene, "name", None) or "") or None,
-        scene_type=_scene_type_name(scene) if scene is not None else None,
-        scope=scope,
-        roles=member_roles,
-        subjects=merged,
-        raw_session=resolved_session,
+        scope=_scope_text(session.scope),
+        user_id=(user.id or "").strip() or None,
+        user_name=user.name or user.nick,
+        scene_id=(scene.id or "").strip() or None if scene else None,
+        scene_name=scene.name if scene else None,
+        scene_type=scene.type.name.lower() if scene else None,
+        roles=tuple(str(role.id) for role in member.roles) if member else (),
+        subjects=build_subject_chain(session),
+        session=session,
     )
+
+
+def _safe_user_id(event: Event) -> str | None:
+    try:
+        return event.get_user_id() or None
+    except (ValueError, NotImplementedError):
+        return None
