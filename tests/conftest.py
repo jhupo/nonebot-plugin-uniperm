@@ -1,9 +1,7 @@
-"""测试夹具：nonebot 初始化、数据库重建、以及一个可用的假适配器 uninfo fetcher。"""
+"""NoneBot fixtures with isolated databases and a fake uninfo fetcher."""
 
 import itertools
-import tempfile
 from collections.abc import AsyncGenerator
-from pathlib import Path
 from typing import Any
 
 import nonebot
@@ -11,32 +9,27 @@ import pytest
 from nonebot.adapters import Event, Message, MessageSegment
 from nonebug import NONEBOT_INIT_KWARGS, NONEBOT_START_LIFESPAN
 
-_DB_PATH = Path(tempfile.gettempdir()) / "uniperm-test.db"
 _counter = itertools.count()
 
 _INIT_KWARGS: dict[str, Any] = {
     "driver": "~none",
     "command_start": {"/"},
     "superusers": {"10001"},
-    "sqlalchemy_database_url": f"sqlite+aiosqlite:///{_DB_PATH.as_posix()}",
     "alembic_startup_check": False,
 }
 
-# 必须在这里（模块导入期）就初始化：测试模块在收集阶段就要 import uniperm。
-# nonebot.init 是幂等的，nonebug 后面再调一次不会重复建 driver。
+# Tests import the plugin during collection, before fixtures run.
 nonebot.init(**_INIT_KWARGS)
-# 测试模块会直接 import nonebot_plugin_alconna，必须先以插件方式加载。
-nonebot.require("nonebot_plugin_alconna")
+nonebot.require("uniperm")
 
 
 def pytest_configure(config: pytest.Config) -> None:
     config.stash[NONEBOT_INIT_KWARGS] = _INIT_KWARGS
-    # 不跑 driver lifespan：数据库由下面的夹具按模型重建。
     config.stash[NONEBOT_START_LIFESPAN] = False
 
 
 class FakeMessage(Message["FakeSegment"]):
-    """最小消息序列：uniseg / TrieRule 都需要真正的消息段。"""
+    """Minimal message with real segments for uniseg and TrieRule."""
 
     @classmethod
     def get_segment_class(cls) -> type["FakeSegment"]:
@@ -60,7 +53,7 @@ class FakeSegment(MessageSegment["FakeMessage"]):
 
 
 class FakeEvent(Event):
-    """一个够 uninfo / alconna 用的最小消息事件。"""
+    """Message event shared by uninfo and Alconna."""
 
     message: str
     user_id: str = "20002"
@@ -70,7 +63,7 @@ class FakeEvent(Event):
     unique: int = 0
 
     def model_post_init(self, __context: Any) -> None:
-        # 让 uninfo 的 session 缓存与 alconna 的消息缓存不会跨用例串味。
+        # Give each event a distinct cache identity.
         token = f"{self.user_id}-{self.group_id}-{next(_counter)}"
         object.__setattr__(self, "unique", next(_counter))
         self.__uniseg_message_id__ = token
@@ -116,9 +109,7 @@ def _install_fake_fetcher() -> None:
             return User(id=data["user_id"], name=data.get("name"))
 
         def extract_scene(self, data: dict[str, Any]) -> Scene:
-            return Scene(
-                id=data["scene_id"], type=SceneType.GROUP, name=data.get("scene_name")
-            )
+            return Scene(id=data["scene_id"], type=SceneType.GROUP, name=data.get("scene_name"))
 
         def extract_member(self, data: dict[str, Any], user: User | None) -> Member | None:
             if user is None:
@@ -173,18 +164,18 @@ def _install_fake_fetcher() -> None:
 
 
 @pytest.fixture(scope="session", autouse=True)
-def _orm_ready():
-    from nonebot_plugin_orm import _init_orm
+def _orm_ready(tmp_path_factory):
+    from nonebot_plugin_orm import _init_orm, plugin_config
 
-    import uniperm  # noqa: F401  确保模型被注册到 ORM
-
+    database = tmp_path_factory.mktemp("uniperm") / "test.db"
+    plugin_config.sqlalchemy_database_url = f"sqlite+aiosqlite:///{database.as_posix()}"
     _init_orm()
     _install_fake_fetcher()
 
 
 @pytest.fixture(autouse=True)
 async def fresh_db(_orm_ready):
-    """每个用例一张干净的表。"""
+    """Reset the schema and cache between cases."""
     from nonebot_plugin_orm import _engines, _metadatas
 
     from uniperm.cache import cache

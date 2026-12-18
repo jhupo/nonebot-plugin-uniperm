@@ -1,52 +1,42 @@
-"""判定引擎：装载规则 -> 纯函数判定 -> 缓存。"""
+"""Load active rules and cache decisions for normalized permission nodes."""
 
-from collections.abc import Iterable
+from collections.abc import Sequence
 from datetime import datetime
 
 from . import store
 from .cache import cache
 from .config import plugin_config
-from .decision import Decision, decide, earliest_expiry
-from .nodes import normalize_node
+from .consts import log
+from .decision import Decision, decide
+from .i18n import Lang
+from .nodes import node_default
 from .subjects import SubjectEntry
 from .utils import ensure_utc, utcnow
 
 
-async def evaluate(
-    subject_keys: Iterable[str],
-    node: str,
-    *,
-    now: datetime | None = None,
-) -> Decision:
-    """判定 `subject_keys` 这条主体链对 `node` 的权限。
-
-    传入 `now` 时跳过缓存（测试与回溯用）；否则走缓存。
-    """
-    target = normalize_node(node)
-    keys = tuple(dict.fromkeys(key.strip() for key in subject_keys if key.strip()))
-    if not keys:
-        keys = ("default",)
-
+async def evaluate(subjects: Sequence[SubjectEntry], node: str, *, now: datetime | None = None) -> Decision:
+    """Evaluate a resolved chain. Explicit timestamps bypass the live cache."""
+    keys = tuple(entry.key for entry in subjects)
     if now is None:
-        cached = cache.get(keys, target)
+        cached = cache.get(keys, node)
         if cached is not None:
             return cached
 
+    version = cache.version
     moment = now or utcnow()
-    chain = tuple(SubjectEntry.parse(key) for key in keys)
     rules = await store.load_rules(keys, now=moment)
     decision = decide(
-        chain,
+        subjects,
         rules,
-        target,
-        now=moment,
+        node,
+        node_default=node_default(node),
         default_effect=plugin_config.uniperm_default_effect,
     )
-
-    if now is None:
+    log("TRACE", Lang.uniperm.log.decision(node=node, effect=decision.effect.value, reason=decision.reason))
+    if now is None and version == cache.version:
         valid_until = moment + cache.ttl
-        expiry = earliest_expiry(chain, rules, target, now=moment)
-        if expiry is not None:
-            valid_until = min(valid_until, ensure_utc(expiry))
-        cache.set(keys, target, decision, valid_until=valid_until)
+        # Losing rules can only expire, never become stronger while the winner is active.
+        if decision.matched_rule and decision.matched_rule.expires_at is not None:
+            valid_until = min(valid_until, ensure_utc(decision.matched_rule.expires_at))
+        cache.set(keys, node, decision, valid_until=valid_until)
     return decision

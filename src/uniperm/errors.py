@@ -1,17 +1,10 @@
-"""uniperm 的单一异常类型。
-
-所有可预期的失败都抛 `UniPermError(code, **params)`：
-- `code` 决定 i18n 键（`error.<code>`）；
-- `params` 是该 code 固定的占位符键集合，命令层直接喂给 `t()`。
-
-不再有异常子类树——没有任何调用方按类型 `except`，子类只被用来取 i18n 键。
-"""
+"""Domain errors carry a translation key and its formatting parameters."""
 
 from enum import StrEnum
 
 
 class ErrorCode(StrEnum):
-    """错误码，同时就是 i18n 键 `error.<code>`。"""
+    """Error codes identify entries under the error translation group."""
 
     INVALID_NODE = "invalid_node"
     INVALID_SUBJECT = "invalid_subject"
@@ -24,7 +17,7 @@ class ErrorCode(StrEnum):
 
 
 class UniPermError(Exception):
-    """uniperm 唯一的异常类型。"""
+    """A predictable failure with structured parameters."""
 
     def __init__(self, code: ErrorCode, **params: object) -> None:
         self.code = code

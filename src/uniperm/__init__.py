@@ -1,28 +1,17 @@
-"""uniperm：跨平台统一权限引擎。
-
-业务侧只需要：
-- 声明权限节点：`declare(NodeSpec("kb.write"))`
-- 保护事件处理器：`require_perm("kb.write")` 或 `handle(perm_guard("kb.write"))`
-- 拒绝文案：`on_deny(ctx, decision) -> str | None`
-"""
+"""Cross-platform permissions for NoneBot."""
 
 from nonebot import require
 from nonebot.plugin import PluginMetadata
 
-require("nonebot_plugin_alconna")
 require("nonebot_plugin_orm")
 require("nonebot_plugin_uninfo")
 
-# 注册 `/perm` 命令处理器。
-from . import (
-    commands,  # noqa: E402,F401
-    integrations,  # noqa: E402,F401
-)
-from .config import Config  # noqa: E402
+from . import integrations  # noqa: E402,F401
+from .config import Config, plugin_config  # noqa: E402
 from .decision import Decision, RuleRecord  # noqa: E402
 from .dependencies import DenyHandler, PermCtx, explain, perm_guard, require_perm  # noqa: E402
 from .errors import ErrorCode, UniPermError  # noqa: E402
-from .i18n import t  # noqa: E402
+from .i18n import Lang  # noqa: E402
 from .nodes import NodeSpec, declare  # noqa: E402
 from .store import (  # noqa: E402
     RoleInfo,
@@ -44,10 +33,13 @@ from .store import (  # noqa: E402
 from .subjects import PermContext, SubjectEntry, SubjectKind  # noqa: E402
 from .utils import Effect  # noqa: E402
 
+if "commands" in plugin_config.uniperm_builtin_plugins:
+    require("uniperm.builtins.plugins.commands")
+
 __plugin_meta__ = PluginMetadata(
-    name=t("plugin.name"),
-    description=t("plugin.description"),
-    usage=t("plugin.usage"),
+    name=Lang.uniperm.plugin.name(),
+    description=Lang.uniperm.plugin.description(),
+    usage=Lang.uniperm.plugin.usage(),
     type="library",
     homepage="https://github.com/jhupo/nonebot-plugin-uniperm",
     config=Config,

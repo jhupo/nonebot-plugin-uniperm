@@ -1,14 +1,16 @@
 {
+  "$schema": ".lang.schema.json",
   "uniperm": {
     "plugin": {
       "name": "跨平台统一权限引擎",
-      "description": "基于 Alconna + Uninfo + ORM 的 NoneBot2 跨平台 RBAC 与节点权限管理插件。",
-      "usage": "发送 /perm --help 查看角色、主体与权限节点管理命令。"
+      "description": "基于 uninfo 和 ORM 的 NoneBot 权限库。",
+      "usage": "通过 require_perm、perm_guard 或 explain 检查权限。"
     },
     "cmd": {
       "perm": {
         "desc": "跨平台角色、主体与权限节点管理",
-        "example": "/perm grant me knowledge.write --ttl 24h"
+        "example": "perm grant me knowledge.write --ttl 24h",
+        "tip": "提示：使用 me、here 或显式主体键。"
       },
       "whoami": {
         "help": "查看当前发言人身份、会话信息与解析出的权限主体链"
@@ -76,10 +78,11 @@
       "role_granted": "已为角色 '{role}' 设置 '{node}' => {effect}{exp}。",
       "role_revoked": "已从角色 '{role}' 撤销权限 '{node}'。",
       "role_inherited": "已设置角色继承：'{child}' -> '{parent}'。",
-      "role_uninherited": "已移除角色继承：'{child}' -> '{parent}'。"
+      "role_uninherited": "已移除角色继承：'{child}' -> '{parent}'。",
+      "expiry": "（至 {time} UTC）"
     },
     "error": {
-      "internal_error": "内部错误：{reason}",
+      "internal_error": "命令执行失败，请联系管理员。",
       "denied": "权限不足：缺少权限节点 '{node}'。",
       "role_already_exists": "角色 '{role}' 已存在。",
       "role_not_found": "角色 '{role}' 不存在。",
@@ -88,6 +91,36 @@
       "invalid_node": "无效的权限节点：'{node}'。",
       "invalid_duration": "无效的有效期格式 '{raw}'（示例：30m、24h、7d）。",
       "invalid_subject": "无效的主体标识：'{subject}'。"
+    },
+    "node": {
+      "manage": "管理角色与授权"
+    },
+    "reason": {
+      "superuser": "超级用户免检",
+      "matched_direct": "命中直接授权规则",
+      "matched_role": "命中角色权限规则",
+      "node_default": "使用节点默认值",
+      "default": "使用全局默认值"
+    },
+    "commands": {
+      "name": "权限管理命令",
+      "usage": "使用 perm --help 查看管理命令。",
+      "missing": "请安装 nonebot-plugin-uniperm[commands] 后再加载管理命令。"
+    },
+    "log": {
+      "registered": "已注册身份适配器 {adapter}",
+      "command_failed": "权限命令执行失败",
+      "unsupported": "适配器 {adapter} 不支持此事件的身份解析，使用 default",
+      "identity_failed": "适配器 {adapter} 无法提供有效身份",
+      "created": "创建角色 {role}，优先级 {priority}",
+      "deleted": "删除角色 {role}",
+      "inherited": "角色 {child} 继承 {parent}",
+      "granted": "设置 {subject} 的 {node} 为 {effect}，到期时间：{expiry}",
+      "revoked": "撤销 {subject} 的 {node}",
+      "assigned": "为 {subject} 分配角色 {role}，到期时间：{expiry}",
+      "unassigned": "移除 {subject} 的角色 {role}",
+      "decision": "判定 {node}：{effect}（{reason}）",
+      "uninherit": "角色 {child} 取消继承 {parent}"
     }
   }
 }

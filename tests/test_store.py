@@ -1,5 +1,6 @@
-"""存储层：角色闭包、环检测、显式级联与过期。"""
+"""Role inheritance, cascading deletion and expiry."""
 
+import asyncio
 from datetime import timedelta
 
 import pytest
@@ -205,3 +206,75 @@ async def test_load_rules_isolated_per_subject():
 
 async def test_load_rules_empty_keys():
     assert await store.load_rules([], now=utcnow()) == {}
+
+
+async def test_opposite_edges_cannot_commit_a_cycle():
+    await create_role("left")
+    await create_role("right")
+    results = await asyncio.gather(
+        add_role_inheritance("left", "right"),
+        add_role_inheritance("right", "left"),
+        return_exceptions=True,
+    )
+    assert results.count(None) == 1
+    error = next(result for result in results if result is not None)
+    assert isinstance(error, UniPermError) and error.code is ErrorCode.CYCLIC_INHERITANCE
+    assert sum(len(role.parents) for role in await list_roles()) == 1
+
+
+async def test_concurrent_delete_does_not_leave_assignments():
+    await create_role("old")
+    deleted, assigned = await asyncio.gather(delete_role("old"), assign_role(USER, "old"), return_exceptions=True)
+    assert deleted is None
+    if assigned != "old":
+        assert isinstance(assigned, UniPermError) and assigned.code is ErrorCode.ROLE_NOT_FOUND
+    await create_role("new")
+    assert not (await subject_summary(USER)).roles
+
+
+async def test_expiry_boundary_and_naive_utc():
+    now = utcnow()
+    await grant_subject(USER, "kb.write", expires_at=now.replace(tzinfo=None))
+    assert USER in await store.load_rules([USER], now=now - timedelta(seconds=1))
+    assert await store.load_rules([USER], now=now) == {}
+
+
+async def test_committed_changes_logged_once_and_escaped(monkeypatch):
+    from uniperm.cache import cache
+
+    messages = []
+    monkeypatch.setattr(store, "log", lambda level, text: messages.append((level, text, cache.version)))
+    version = cache.version
+    subject = "user:qq:<red>alice"
+    expiry = utcnow() + timedelta(hours=1)
+    await grant_subject(subject, "test.read", expires_at=expiry)
+    await grant_subject(subject, "test.read", expires_at=expiry)
+    await revoke_subject(subject, "test.read")
+    await revoke_subject(subject, "test.read")
+    assert len(messages) == 2
+    assert messages[0][2] > version
+    assert all(level == "INFO" and r"\<red>alice" in text for level, text, _ in messages)
+
+
+async def test_failed_commit_not_logged(monkeypatch):
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    async def fail(self):
+        raise RuntimeError("commit failed")
+
+    messages = []
+    monkeypatch.setattr(AsyncSession, "commit", fail)
+    monkeypatch.setattr(store, "log", lambda level, text: messages.append(text))
+    with pytest.raises(RuntimeError, match="commit failed"):
+        await grant_subject(USER, "test.write")
+    assert not messages
+    assert not await list_rules(USER)
+
+
+async def test_log_failure_cannot_undo_committed_grant(monkeypatch):
+    def fail(*args):
+        raise RuntimeError("unavailable log sink")
+
+    monkeypatch.setattr(store, "log", fail)
+    await grant_subject(USER, "test.read")
+    assert [rule.node for rule in await list_rules(USER)] == ["test.read"]

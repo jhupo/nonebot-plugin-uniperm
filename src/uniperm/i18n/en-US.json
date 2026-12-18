@@ -1,14 +1,16 @@
 {
+  "$schema": ".lang.schema.json",
   "uniperm": {
     "plugin": {
       "name": "Universal Permission Engine",
-      "description": "Cross-platform RBAC and permission-node management plugin for NoneBot2.",
-      "usage": "Use /perm --help to manage roles, subjects, and permission nodes."
+      "description": "Cross-platform RBAC and permission nodes for NoneBot.",
+      "usage": "Use require_perm, perm_guard or explain to check permissions."
     },
     "cmd": {
       "perm": {
         "desc": "Manage cross-platform RBAC roles, subjects, and permission nodes",
-        "example": "/perm grant me knowledge.write --ttl 24h"
+        "example": "perm grant me knowledge.write --ttl 24h",
+        "tip": "Tip: use me, here or an explicit subject key."
       },
       "whoami": {
         "help": "Show current user identity, scene info, and resolved subject chain"
@@ -76,10 +78,11 @@
       "role_granted": "Set '{node}' => {effect} on role '{role}'{exp}.",
       "role_revoked": "Revoked '{node}' from role '{role}'.",
       "role_inherited": "Role '{child}' now inherits from '{parent}'.",
-      "role_uninherited": "Removed inheritance '{child}' -> '{parent}'."
+      "role_uninherited": "Removed inheritance '{child}' -> '{parent}'.",
+      "expiry": " (until {time} UTC)"
     },
     "error": {
-      "internal_error": "Internal error: {reason}",
+      "internal_error": "The command failed. Please contact an administrator.",
       "denied": "Permission denied: missing permission node '{node}'.",
       "role_already_exists": "Role '{role}' already exists.",
       "role_not_found": "Role '{role}' does not exist.",
@@ -88,6 +91,36 @@
       "invalid_node": "Invalid permission node: '{node}'.",
       "invalid_duration": "Invalid TTL duration '{raw}' (use e.g. 30m, 24h, 7d).",
       "invalid_subject": "Invalid subject key: '{subject}'."
+    },
+    "node": {
+      "manage": "Manage roles and grants"
+    },
+    "reason": {
+      "superuser": "Superuser bypass",
+      "matched_direct": "Matched a direct rule",
+      "matched_role": "Matched a role rule",
+      "node_default": "Node default",
+      "default": "Global default"
+    },
+    "commands": {
+      "name": "Permission commands",
+      "usage": "Use perm --help to see available commands.",
+      "missing": "Install nonebot-plugin-uniperm[commands] before loading permission commands."
+    },
+    "log": {
+      "registered": "Registered identity adapter {adapter}",
+      "command_failed": "Permission command failed",
+      "unsupported": "No identity for this event on {adapter}; using default",
+      "identity_failed": "No valid identity available on {adapter}",
+      "created": "Created role {role} with priority {priority}",
+      "deleted": "Deleted role {role}",
+      "inherited": "Added inheritance {child} -> {parent}",
+      "granted": "Set {node} on {subject} to {effect}; expiry: {expiry}",
+      "revoked": "Revoked {node} on {subject}",
+      "assigned": "Assigned {role} to {subject}; expiry: {expiry}",
+      "unassigned": "Removed {role} from {subject}",
+      "decision": "Checked {node}: {effect} ({reason})",
+      "uninherit": "Removed inheritance {child} -> {parent}"
     }
   }
 }

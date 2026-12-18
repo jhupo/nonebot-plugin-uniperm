@@ -1,0 +1,582 @@
+{
+  "title": "Lang Schema",
+  "description": "Schema for lang file",
+  "type": "object",
+  "properties": {
+    "uniperm": {
+      "title": "Uniperm",
+      "description": "Scope 'uniperm' of lang item",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "plugin": {
+          "title": "Plugin",
+          "description": "Scope 'plugin' of lang item",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "title": "name",
+              "description": "value of lang item type 'name'",
+              "type": "string"
+            },
+            "description": {
+              "title": "description",
+              "description": "value of lang item type 'description'",
+              "type": "string"
+            },
+            "usage": {
+              "title": "usage",
+              "description": "value of lang item type 'usage'",
+              "type": "string"
+            }
+          }
+        },
+        "cmd": {
+          "title": "Cmd",
+          "description": "Scope 'cmd' of lang item",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "perm": {
+              "title": "Perm",
+              "description": "Scope 'perm' of lang item",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "desc": {
+                  "title": "desc",
+                  "description": "value of lang item type 'desc'",
+                  "type": "string"
+                },
+                "example": {
+                  "title": "example",
+                  "description": "value of lang item type 'example'",
+                  "type": "string"
+                },
+                "tip": {
+                  "title": "tip",
+                  "description": "value of lang item type 'tip'",
+                  "type": "string"
+                }
+              }
+            },
+            "whoami": {
+              "title": "Whoami",
+              "description": "Scope 'whoami' of lang item",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "help": {
+                  "title": "help",
+                  "description": "value of lang item type 'help'",
+                  "type": "string"
+                }
+              }
+            },
+            "nodes": {
+              "title": "Nodes",
+              "description": "Scope 'nodes' of lang item",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "help": {
+                  "title": "help",
+                  "description": "value of lang item type 'help'",
+                  "type": "string"
+                }
+              }
+            },
+            "check": {
+              "title": "Check",
+              "description": "Scope 'check' of lang item",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "help": {
+                  "title": "help",
+                  "description": "value of lang item type 'help'",
+                  "type": "string"
+                }
+              }
+            },
+            "rules": {
+              "title": "Rules",
+              "description": "Scope 'rules' of lang item",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "help": {
+                  "title": "help",
+                  "description": "value of lang item type 'help'",
+                  "type": "string"
+                }
+              }
+            },
+            "grant": {
+              "title": "Grant",
+              "description": "Scope 'grant' of lang item",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "help": {
+                  "title": "help",
+                  "description": "value of lang item type 'help'",
+                  "type": "string"
+                }
+              }
+            },
+            "revoke": {
+              "title": "Revoke",
+              "description": "Scope 'revoke' of lang item",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "help": {
+                  "title": "help",
+                  "description": "value of lang item type 'help'",
+                  "type": "string"
+                }
+              }
+            },
+            "assign": {
+              "title": "Assign",
+              "description": "Scope 'assign' of lang item",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "help": {
+                  "title": "help",
+                  "description": "value of lang item type 'help'",
+                  "type": "string"
+                }
+              }
+            },
+            "unassign": {
+              "title": "Unassign",
+              "description": "Scope 'unassign' of lang item",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "help": {
+                  "title": "help",
+                  "description": "value of lang item type 'help'",
+                  "type": "string"
+                }
+              }
+            },
+            "role": {
+              "title": "Role",
+              "description": "Scope 'role' of lang item",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "help": {
+                  "title": "help",
+                  "description": "value of lang item type 'help'",
+                  "type": "string"
+                },
+                "create": {
+                  "title": "create",
+                  "description": "value of lang item type 'create'",
+                  "type": "string"
+                },
+                "delete": {
+                  "title": "delete",
+                  "description": "value of lang item type 'delete'",
+                  "type": "string"
+                },
+                "list": {
+                  "title": "list",
+                  "description": "value of lang item type 'list'",
+                  "type": "string"
+                },
+                "grant": {
+                  "title": "grant",
+                  "description": "value of lang item type 'grant'",
+                  "type": "string"
+                },
+                "revoke": {
+                  "title": "revoke",
+                  "description": "value of lang item type 'revoke'",
+                  "type": "string"
+                },
+                "inherit": {
+                  "title": "inherit",
+                  "description": "value of lang item type 'inherit'",
+                  "type": "string"
+                },
+                "uninherit": {
+                  "title": "uninherit",
+                  "description": "value of lang item type 'uninherit'",
+                  "type": "string"
+                }
+              }
+            },
+            "opt": {
+              "title": "Opt",
+              "description": "Scope 'opt' of lang item",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "deny": {
+                  "title": "deny",
+                  "description": "value of lang item type 'deny'",
+                  "type": "string"
+                },
+                "ttl": {
+                  "title": "ttl",
+                  "description": "value of lang item type 'ttl'",
+                  "type": "string"
+                },
+                "desc": {
+                  "title": "desc",
+                  "description": "value of lang item type 'desc'",
+                  "type": "string"
+                },
+                "priority": {
+                  "title": "priority",
+                  "description": "value of lang item type 'priority'",
+                  "type": "string"
+                },
+                "prefix": {
+                  "title": "prefix",
+                  "description": "value of lang item type 'prefix'",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "reply": {
+          "title": "Reply",
+          "description": "Scope 'reply' of lang item",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "whoami": {
+              "title": "whoami",
+              "description": "value of lang item type 'whoami'",
+              "type": "string"
+            },
+            "nodes_empty": {
+              "title": "nodes_empty",
+              "description": "value of lang item type 'nodes_empty'",
+              "type": "string"
+            },
+            "nodes_header": {
+              "title": "nodes_header",
+              "description": "value of lang item type 'nodes_header'",
+              "type": "string"
+            },
+            "nodes_item": {
+              "title": "nodes_item",
+              "description": "value of lang item type 'nodes_item'",
+              "type": "string"
+            },
+            "check_result": {
+              "title": "check_result",
+              "description": "value of lang item type 'check_result'",
+              "type": "string"
+            },
+            "verdict_allow": {
+              "title": "verdict_allow",
+              "description": "value of lang item type 'verdict_allow'",
+              "type": "string"
+            },
+            "verdict_deny": {
+              "title": "verdict_deny",
+              "description": "value of lang item type 'verdict_deny'",
+              "type": "string"
+            },
+            "rules_header": {
+              "title": "rules_header",
+              "description": "value of lang item type 'rules_header'",
+              "type": "string"
+            },
+            "rules_roles": {
+              "title": "rules_roles",
+              "description": "value of lang item type 'rules_roles'",
+              "type": "string"
+            },
+            "rules_empty": {
+              "title": "rules_empty",
+              "description": "value of lang item type 'rules_empty'",
+              "type": "string"
+            },
+            "rules_item": {
+              "title": "rules_item",
+              "description": "value of lang item type 'rules_item'",
+              "type": "string"
+            },
+            "granted": {
+              "title": "granted",
+              "description": "value of lang item type 'granted'",
+              "type": "string"
+            },
+            "revoked": {
+              "title": "revoked",
+              "description": "value of lang item type 'revoked'",
+              "type": "string"
+            },
+            "assigned": {
+              "title": "assigned",
+              "description": "value of lang item type 'assigned'",
+              "type": "string"
+            },
+            "unassigned": {
+              "title": "unassigned",
+              "description": "value of lang item type 'unassigned'",
+              "type": "string"
+            },
+            "role_created": {
+              "title": "role_created",
+              "description": "value of lang item type 'role_created'",
+              "type": "string"
+            },
+            "role_deleted": {
+              "title": "role_deleted",
+              "description": "value of lang item type 'role_deleted'",
+              "type": "string"
+            },
+            "roles_empty": {
+              "title": "roles_empty",
+              "description": "value of lang item type 'roles_empty'",
+              "type": "string"
+            },
+            "roles_header": {
+              "title": "roles_header",
+              "description": "value of lang item type 'roles_header'",
+              "type": "string"
+            },
+            "roles_item": {
+              "title": "roles_item",
+              "description": "value of lang item type 'roles_item'",
+              "type": "string"
+            },
+            "role_granted": {
+              "title": "role_granted",
+              "description": "value of lang item type 'role_granted'",
+              "type": "string"
+            },
+            "role_revoked": {
+              "title": "role_revoked",
+              "description": "value of lang item type 'role_revoked'",
+              "type": "string"
+            },
+            "role_inherited": {
+              "title": "role_inherited",
+              "description": "value of lang item type 'role_inherited'",
+              "type": "string"
+            },
+            "role_uninherited": {
+              "title": "role_uninherited",
+              "description": "value of lang item type 'role_uninherited'",
+              "type": "string"
+            },
+            "expiry": {
+              "title": "expiry",
+              "description": "value of lang item type 'expiry'",
+              "type": "string"
+            }
+          }
+        },
+        "error": {
+          "title": "Error",
+          "description": "Scope 'error' of lang item",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "internal_error": {
+              "title": "internal_error",
+              "description": "value of lang item type 'internal_error'",
+              "type": "string"
+            },
+            "denied": {
+              "title": "denied",
+              "description": "value of lang item type 'denied'",
+              "type": "string"
+            },
+            "role_already_exists": {
+              "title": "role_already_exists",
+              "description": "value of lang item type 'role_already_exists'",
+              "type": "string"
+            },
+            "role_not_found": {
+              "title": "role_not_found",
+              "description": "value of lang item type 'role_not_found'",
+              "type": "string"
+            },
+            "cyclic_inheritance": {
+              "title": "cyclic_inheritance",
+              "description": "value of lang item type 'cyclic_inheritance'",
+              "type": "string"
+            },
+            "node_conflict": {
+              "title": "node_conflict",
+              "description": "value of lang item type 'node_conflict'",
+              "type": "string"
+            },
+            "invalid_node": {
+              "title": "invalid_node",
+              "description": "value of lang item type 'invalid_node'",
+              "type": "string"
+            },
+            "invalid_duration": {
+              "title": "invalid_duration",
+              "description": "value of lang item type 'invalid_duration'",
+              "type": "string"
+            },
+            "invalid_subject": {
+              "title": "invalid_subject",
+              "description": "value of lang item type 'invalid_subject'",
+              "type": "string"
+            }
+          }
+        },
+        "node": {
+          "title": "Node",
+          "description": "Scope 'node' of lang item",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "manage": {
+              "title": "manage",
+              "description": "value of lang item type 'manage'",
+              "type": "string"
+            }
+          }
+        },
+        "reason": {
+          "title": "Reason",
+          "description": "Scope 'reason' of lang item",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "superuser": {
+              "title": "superuser",
+              "description": "value of lang item type 'superuser'",
+              "type": "string"
+            },
+            "matched_direct": {
+              "title": "matched_direct",
+              "description": "value of lang item type 'matched_direct'",
+              "type": "string"
+            },
+            "matched_role": {
+              "title": "matched_role",
+              "description": "value of lang item type 'matched_role'",
+              "type": "string"
+            },
+            "node_default": {
+              "title": "node_default",
+              "description": "value of lang item type 'node_default'",
+              "type": "string"
+            },
+            "default": {
+              "title": "default",
+              "description": "value of lang item type 'default'",
+              "type": "string"
+            }
+          }
+        },
+        "commands": {
+          "title": "Commands",
+          "description": "Scope 'commands' of lang item",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "title": "name",
+              "description": "value of lang item type 'name'",
+              "type": "string"
+            },
+            "usage": {
+              "title": "usage",
+              "description": "value of lang item type 'usage'",
+              "type": "string"
+            },
+            "missing": {
+              "title": "missing",
+              "description": "value of lang item type 'missing'",
+              "type": "string"
+            }
+          }
+        },
+        "log": {
+          "title": "Log",
+          "description": "Scope 'log' of lang item",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "registered": {
+              "title": "registered",
+              "description": "value of lang item type 'registered'",
+              "type": "string"
+            },
+            "command_failed": {
+              "title": "command_failed",
+              "description": "value of lang item type 'command_failed'",
+              "type": "string"
+            },
+            "unsupported": {
+              "title": "unsupported",
+              "description": "value of lang item type 'unsupported'",
+              "type": "string"
+            },
+            "identity_failed": {
+              "title": "identity_failed",
+              "description": "value of lang item type 'identity_failed'",
+              "type": "string"
+            },
+            "created": {
+              "title": "created",
+              "description": "value of lang item type 'created'",
+              "type": "string"
+            },
+            "deleted": {
+              "title": "deleted",
+              "description": "value of lang item type 'deleted'",
+              "type": "string"
+            },
+            "inherited": {
+              "title": "inherited",
+              "description": "value of lang item type 'inherited'",
+              "type": "string"
+            },
+            "granted": {
+              "title": "granted",
+              "description": "value of lang item type 'granted'",
+              "type": "string"
+            },
+            "revoked": {
+              "title": "revoked",
+              "description": "value of lang item type 'revoked'",
+              "type": "string"
+            },
+            "assigned": {
+              "title": "assigned",
+              "description": "value of lang item type 'assigned'",
+              "type": "string"
+            },
+            "unassigned": {
+              "title": "unassigned",
+              "description": "value of lang item type 'unassigned'",
+              "type": "string"
+            },
+            "decision": {
+              "title": "decision",
+              "description": "value of lang item type 'decision'",
+              "type": "string"
+            },
+            "uninherit": {
+              "title": "uninherit",
+              "description": "value of lang item type 'uninherit'",
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "default": "zh-CN",
+  "require": [
+    "uniperm"
+  ],
+  "name": "uniperm"
+}

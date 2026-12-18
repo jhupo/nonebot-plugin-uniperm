@@ -1,4 +1,4 @@
-"""ORM 模型：五张表，无外键约束，级联删除由 store 显式处理。"""
+"""ORM tables. The store owns cascading deletes."""
 
 from datetime import datetime
 
@@ -8,8 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from .utils import Effect, utcnow
 
-# 落库值取 `Effect` 的 value（allow/deny），与历史数据一致；不用 PG 原生枚举，
-# 免得迁移时还要管类型创建/删除。
+# Persist lowercase effect values without a database-native enum.
 EFFECT_TYPE = Enum(
     Effect,
     values_callable=lambda enum: [member.value for member in enum],
@@ -20,7 +19,7 @@ EFFECT_TYPE = Enum(
 
 
 class PermRole(Model):
-    """角色。"""
+    """A named role."""
 
     __tablename__ = "uniperm_role"
 
@@ -34,7 +33,7 @@ class PermRole(Model):
 
 
 class RoleInheritance(Model):
-    """角色继承边：`role_id` 继承 `parent_role_id`。"""
+    """A directed edge from a role to its parent."""
 
     __tablename__ = "uniperm_role_inherit"
     __table_args__ = (
@@ -47,7 +46,7 @@ class RoleInheritance(Model):
 
 
 class RolePermission(Model):
-    """角色上的节点授权。"""
+    """A rule granted to a role."""
 
     __tablename__ = "uniperm_role_permission"
     __table_args__ = (
@@ -62,7 +61,7 @@ class RolePermission(Model):
 
 
 class SubjectRole(Model):
-    """主体 -> 角色指派。"""
+    """A role assignment."""
 
     __tablename__ = "uniperm_subject_role"
     __table_args__ = (
@@ -77,7 +76,7 @@ class SubjectRole(Model):
 
 
 class SubjectPermission(Model):
-    """直接挂在主体上的节点授权。"""
+    """A direct subject rule."""
 
     __tablename__ = "uniperm_subject_permission"
     __table_args__ = (

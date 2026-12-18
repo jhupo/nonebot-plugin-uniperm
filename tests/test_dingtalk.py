@@ -1,10 +1,10 @@
-"""钉钉集成：只做 uninfo InfoFetcher。"""
+"""DingTalk uninfo integration."""
 
 from types import SimpleNamespace
 
 import pytest
 
-# 没装 `uniperm[dingtalk]` 就整模块跳过。
+# Skip this module unless the optional DingTalk adapter is installed.
 pytest.importorskip("nonebot.adapters.dingtalk")
 
 from nonebot_plugin_uninfo.adapters import loaders  # noqa: E402
@@ -48,9 +48,7 @@ def test_supply_self_uses_ding_scope():
 
 
 def test_group_conversation():
-    data = _conversation_data(
-        _event(display_name="bob", is_admin=True, identity="internal")
-    )
+    data = _conversation_data(_event(display_name="bob", is_admin=True, identity="internal"))
     user = fetcher.extract_user(data)
     scene = fetcher.extract_scene(data)
     member = fetcher.extract_member(data, user)
@@ -83,7 +81,7 @@ def test_external_non_admin_member():
 
 
 def test_card_callback_sender_without_extras():
-    """卡片回调的 Sender 只有 id，其余字段全为 None。"""
+    """Card callbacks may contain only a sender ID."""
     data = _conversation_data(_event())
     assert data["name"] is None
     assert data["is_admin"] is None
@@ -115,13 +113,42 @@ def test_query_generators_are_unsupported(call):
 
 
 @pytest.mark.parametrize(
-    "coro",
+    "call",
     [
-        fetcher.query_user(None, "1"),
-        fetcher.query_scene(None, SceneType.GROUP, "1"),
-        fetcher.query_member(None, SceneType.GROUP, "1", "2"),
+        lambda: fetcher.query_user(None, "1"),
+        lambda: fetcher.query_scene(None, SceneType.GROUP, "1"),
+        lambda: fetcher.query_member(None, SceneType.GROUP, "1", "2"),
     ],
 )
-async def test_query_coroutines_are_unsupported(coro):
+async def test_query_coroutines_are_unsupported(call):
     with pytest.raises(NotImplementedError):
-        await coro
+        await call()
+
+
+async def test_dingtalk_group_command(app, monkeypatch):
+    pytest.importorskip("arclet.alconna")
+    from nonebot import require
+    from nonebot.adapters.dingtalk.event import GroupMessageEvent
+    from nonebot.adapters.dingtalk.message import Message
+
+    from uniperm.i18n import Lang
+
+    commands = require("uniperm.builtins.plugins.commands")
+    event = GroupMessageEvent(
+        self_id="bot",
+        sender={"id": "user-1"},
+        conversation={"kind": "group", "id": "group-A"},
+        msg_id="msg-1",
+        msgtype="text",
+        message=Message("/perm grant here kb.read"),
+        mentioned=True,
+        session_webhook=None,
+        expires_at=None,
+    )
+    async with app.test_matcher(commands.perm_cmd) as ctx:
+        adapter = ctx.create_adapter()
+        monkeypatch.setattr(adapter, "get_name", lambda: "dingtalk")
+        bot = ctx.create_bot(adapter=adapter, self_id=event.self_id)
+        ctx.receive_event(bot, event)
+        ctx.should_pass_rule(commands.perm_cmd)
+        ctx.should_call_send(event, Lang.uniperm.error.denied(node=commands.MANAGE_NODE), bot=bot)

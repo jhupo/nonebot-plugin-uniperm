@@ -1,4 +1,4 @@
-"""主体键语法、主体链与上下文退化。"""
+"""Subject syntax, chain ordering and unsupported adapters."""
 
 import pytest
 from conftest import FakeEvent
@@ -9,7 +9,7 @@ from nonebot_plugin_uninfo.model import Member, Role, Scene, SceneType, Session,
 
 from uniperm import PermContext, SubjectEntry, SubjectKind
 from uniperm.errors import ErrorCode, UniPermError
-from uniperm.subjects import SUBJECT_PRIORITY, build_subject_chain, resolve_context
+from uniperm.subjects import SUBJECT_PRIORITY, context_from_session, resolve_context
 
 
 def _session(
@@ -22,9 +22,7 @@ def _session(
 ) -> Session:
     user = User(id=user_id, name="bob")
     scene = Scene(id=scene_id, type=scene_type, name="scene")
-    member = (
-        Member(user=user, roles=[Role(name, 1, name) for name in roles]) if with_member else None
-    )
+    member = Member(user=user, roles=[Role(name, 1, name) for name in roles]) if with_member else None
     return Session(
         self_id="10000",
         adapter="fake",
@@ -77,7 +75,7 @@ def test_scope_is_lowercased_consistently():
 
 
 def test_chain_is_ordered_from_specific_to_broad():
-    chain = build_subject_chain(_session(roles=("admin", "member")))
+    chain = context_from_session(_session(roles=("admin", "member"))).subjects
     keys = [entry.key for entry in chain]
     assert keys == [
         "user:qqclient:30003:20002",
@@ -96,7 +94,7 @@ def test_chain_is_ordered_from_specific_to_broad():
 
 
 def test_chain_in_private_scene_has_no_scene_subjects():
-    chain = build_subject_chain(_session(scene_type=SceneType.PRIVATE, roles=("member",)))
+    chain = context_from_session(_session(scene_type=SceneType.PRIVATE, roles=("member",))).subjects
     keys = [entry.key for entry in chain]
     assert keys == [
         "user:qqclient:20002",
@@ -108,17 +106,13 @@ def test_chain_in_private_scene_has_no_scene_subjects():
 
 
 def test_chain_without_member():
-    keys = [entry.key for entry in build_subject_chain(_session(with_member=False))]
+    keys = [entry.key for entry in context_from_session(_session(with_member=False)).subjects]
     assert "user:qqclient:30003:20002" in keys
     assert not any(key.startswith("role:") for key in keys)
 
 
-def test_chain_degrades_without_session():
-    assert [entry.key for entry in build_subject_chain(None)] == ["default"]
-
-
 def test_chain_dedupes_repeated_roles():
-    chain = build_subject_chain(_session(roles=("admin", "admin")))
+    chain = context_from_session(_session(roles=("admin", "admin"))).subjects
     assert [entry.key for entry in chain].count("role:qqclient:admin") == 1
 
 
@@ -154,3 +148,9 @@ async def test_resolve_context_uses_uninfo(app):
     assert perm_ctx.scene_id == "30003"
     assert perm_ctx.roles == ("admin",)
     assert "user:qqclient:20002" in [entry.key for entry in perm_ctx.subjects]
+
+
+@pytest.mark.parametrize("user_id", ["", "  ", "group:user"])
+def test_invalid_identity_is_not_anonymous(user_id):
+    with pytest.raises(ValueError, match="identity"):
+        context_from_session(_session(user_id=user_id))

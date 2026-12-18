@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "nonebot-plugin-uniperm"
-version = "0.2.0"
-description = "Cross-platform RBAC and permission-node engine for NoneBot2 built on Alconna, Uninfo, and ORM."
+version = "0.3.0"
+description = "Cross-platform RBAC and permission-node engine for NoneBot2 built on Uninfo and ORM."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.11,<3.15"
@@ -23,8 +23,6 @@ classifiers = [
 ]
 dependencies = [
     "nonebot2>=2.5.0,<3.0.0",
-    "nonebot-plugin-alconna>=0.62.0",
-    "arclet-alconna>=1.8.44,<2.0.0",
     "nonebot-plugin-uninfo>=0.11.0",
     "nonebot-plugin-orm>=0.7.5",
     "sqlalchemy>=2.0.0",
@@ -37,11 +35,18 @@ Homepage = "https://github.com/jhupo/nonebot-plugin-uniperm"
 Repository = "https://github.com/jhupo/nonebot-plugin-uniperm"
 
 [project.optional-dependencies]
+commands = [
+    "nonebot-plugin-alconna>=0.62.0",
+    "arclet-alconna>=1.8.44,<2.0.0",
+]
 sqlite = [
     "aiosqlite>=0.20.0",
 ]
 dingtalk = [
     "nonebot-adapter-dingtalk @ git+https://github.com/jhupo/adapter-ding.git@v0.4.0",
+]
+dingtalk-dws = [
+    "nonebot-adapter-dingtalk-dws @ git+https://github.com/jhupo/nonebot-adapter-dingtalk-dws.git@v0.1.0",
 ]
 dev = [
     "pytest>=8.2.0",
@@ -59,7 +64,7 @@ allow-direct-references = true
 
 [tool.ruff]
 target-version = "py311"
-line-length = 100
+line-length = 120
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]

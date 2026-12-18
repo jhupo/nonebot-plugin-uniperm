@@ -1,11 +1,11 @@
-"""依赖注入：`require_perm` / `perm_guard` / `explain` 与 `PermCtx`。"""
+"""NoneBot permission checks and post-match guards."""
 
 from collections.abc import Awaitable, Callable
 from typing import Annotated
 
-from nonebot import logger
 from nonebot.adapters import Bot, Event
-from nonebot.internal.matcher import Matcher
+from nonebot.internal.params import DependsInner
+from nonebot.matcher import Matcher
 from nonebot.params import Depends
 from nonebot.permission import SUPERUSER, Permission
 
@@ -16,10 +16,27 @@ from .nodes import normalize_node
 from .subjects import PermContext, resolve_context
 from .utils import Effect
 
-# 拒绝文案完全由业务方提供；uniperm 不内置任何文案。
 DenyHandler = Callable[[PermContext, Decision], Awaitable[str | None]]
 
-PermCtx = Annotated[PermContext, Depends(resolve_context)]
+
+async def _bypass(bot: Bot, event: Event) -> bool:
+    return plugin_config.uniperm_superuser_bypass and await SUPERUSER(bot, event)
+
+
+async def _permission_context(bot: Bot, event: Event) -> PermContext | None:
+    """None exclusively represents the superuser fast path, never a failed lookup."""
+    return None if await _bypass(bot, event) else await resolve_context(bot, event)
+
+
+_CheckContext = Annotated[PermContext | None, Depends(_permission_context)]
+
+
+async def _handler_context(bot: Bot, event: Event, ctx: _CheckContext) -> PermContext:
+    # A handler explicitly requesting identity needs it even for a superuser.
+    return ctx if ctx is not None else await resolve_context(bot, event)
+
+
+PermCtx = Annotated[PermContext, Depends(_handler_context)]
 
 
 async def explain(
@@ -29,78 +46,40 @@ async def explain(
     *,
     context: PermContext | None = None,
 ) -> Decision:
-    """唯一判定出口：superuser 旁路 + 主体链判定。
-
-    `context` 可由调用方传入以复用已解析的上下文。
-    """
+    """Explain a raw permission node, optionally reusing the event context."""
     target = normalize_node(node)
-    if plugin_config.uniperm_superuser_bypass and await SUPERUSER(bot, event):
+    if await _bypass(bot, event):
         return Decision(
             node=target,
-            allowed=True,
             effect=Effect.ALLOW,
             reason="superuser",
             matched_subject="superuser",
             checked_subjects=("superuser",),
         )
     ctx = context if context is not None else await resolve_context(bot, event)
-    return await evaluate([entry.key for entry in ctx.subjects], target)
+    return await evaluate(ctx.subjects, target)
 
 
-async def _reject(
-    bot: Bot,
-    event: Event,
-    ctx: PermContext,
-    decision: Decision,
-    on_deny: DenyHandler | None,
-) -> None:
-    """记录拒绝并把文案交给业务方的 `on_deny`。"""
-    logger.debug(
-        f"[uniperm] 拒绝 node={decision.node} subject={decision.matched_subject} "
-        f"reason={decision.reason} effect={decision.effect}"
-    )
-    if on_deny is None:
-        return
-    try:
-        text = await on_deny(ctx, decision)
-    except Exception as exc:
-        logger.warning(f"[uniperm] on_deny 回调异常: {exc!r}")
-        return
-    if text:
-        try:
-            await bot.send(event, text)
-        except Exception as exc:
-            logger.warning(f"[uniperm] 发送拒绝文案失败: {exc!r}")
-
-
-def require_perm(node: str, *, on_deny: DenyHandler | None = None) -> Permission:
-    """返回一个 nonebot `Permission`。
-
-    被拒绝时若 `on_deny` 返回字符串，会尝试通过 `bot.send` 发出；返回 `None` 则静默。
-    """
+def require_perm(node: str) -> Permission:
+    """Check silently: NoneBot runs permissions before matching command rules."""
     target = normalize_node(node)
 
-    async def _checker(bot: Bot, event: Event) -> bool:
-        ctx = await resolve_context(bot, event)
-        decision = await explain(bot, event, target, context=ctx)
-        if decision.allowed:
-            return True
-        await _reject(bot, event, ctx, decision, on_deny)
-        return False
+    async def _checker(ctx: _CheckContext) -> bool:
+        return ctx is None or (await evaluate(ctx.subjects, target)).allowed
 
     return Permission(_checker)
 
 
-def perm_guard(node: str, *, on_deny: DenyHandler | None = None) -> Depends:
-    """返回一个可直接当 `handle()` 参数的 `Depends`：拒绝时 `matcher.finish()`。"""
+def perm_guard(node: str, *, on_deny: DenyHandler | None = None) -> DependsInner:
+    """Finish a matched handler on denial, optionally replying through the matcher."""
     target = normalize_node(node)
 
-    async def _guard(bot: Bot, event: Event, matcher: Matcher) -> None:
-        ctx = await resolve_context(bot, event)
-        decision = await explain(bot, event, target, context=ctx)
-        if decision.allowed:
+    async def _guard(matcher: Matcher, ctx: _CheckContext) -> None:
+        if ctx is None:
             return
-        await _reject(bot, event, ctx, decision, on_deny)
-        await matcher.finish()
+        decision = await evaluate(ctx.subjects, target)
+        if not decision.allowed:
+            text = await on_deny(ctx, decision) if on_deny else None
+            await matcher.finish(text or None)
 
     return Depends(_guard)

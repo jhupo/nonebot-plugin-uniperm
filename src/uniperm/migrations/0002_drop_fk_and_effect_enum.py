@@ -1,7 +1,4 @@
-"""去掉外键约束与审计列，effect 收敛为枚举。
-
-级联删除改由 store 显式完成，因此不再需要数据库外键；`granted_by` / `created_at`
-在重构后不再被任何代码读写。
+"""Drop foreign keys and audit columns and constrain rule effects.
 
 Revision ID: 0002_uniperm
 Revises: 0001_uniperm

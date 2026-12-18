@@ -1,0 +1,188 @@
+{
+  "$schema": ".template.schema.json",
+  "scopes": [
+    {
+      "scope": "uniperm",
+      "types": [
+        {
+          "subtype": "plugin",
+          "types": [
+            "name",
+            "description",
+            "usage"
+          ]
+        },
+        {
+          "subtype": "cmd",
+          "types": [
+            {
+              "subtype": "perm",
+              "types": [
+                "desc",
+                "example",
+                "tip"
+              ]
+            },
+            {
+              "subtype": "whoami",
+              "types": [
+                "help"
+              ]
+            },
+            {
+              "subtype": "nodes",
+              "types": [
+                "help"
+              ]
+            },
+            {
+              "subtype": "check",
+              "types": [
+                "help"
+              ]
+            },
+            {
+              "subtype": "rules",
+              "types": [
+                "help"
+              ]
+            },
+            {
+              "subtype": "grant",
+              "types": [
+                "help"
+              ]
+            },
+            {
+              "subtype": "revoke",
+              "types": [
+                "help"
+              ]
+            },
+            {
+              "subtype": "assign",
+              "types": [
+                "help"
+              ]
+            },
+            {
+              "subtype": "unassign",
+              "types": [
+                "help"
+              ]
+            },
+            {
+              "subtype": "role",
+              "types": [
+                "help",
+                "create",
+                "delete",
+                "list",
+                "grant",
+                "revoke",
+                "inherit",
+                "uninherit"
+              ]
+            },
+            {
+              "subtype": "opt",
+              "types": [
+                "deny",
+                "ttl",
+                "desc",
+                "priority",
+                "prefix"
+              ]
+            }
+          ]
+        },
+        {
+          "subtype": "reply",
+          "types": [
+            "whoami",
+            "nodes_empty",
+            "nodes_header",
+            "nodes_item",
+            "check_result",
+            "verdict_allow",
+            "verdict_deny",
+            "rules_header",
+            "rules_roles",
+            "rules_empty",
+            "rules_item",
+            "granted",
+            "revoked",
+            "assigned",
+            "unassigned",
+            "role_created",
+            "role_deleted",
+            "roles_empty",
+            "roles_header",
+            "roles_item",
+            "role_granted",
+            "role_revoked",
+            "role_inherited",
+            "role_uninherited",
+            "expiry"
+          ]
+        },
+        {
+          "subtype": "error",
+          "types": [
+            "internal_error",
+            "denied",
+            "role_already_exists",
+            "role_not_found",
+            "cyclic_inheritance",
+            "node_conflict",
+            "invalid_node",
+            "invalid_duration",
+            "invalid_subject"
+          ]
+        },
+        {
+          "subtype": "node",
+          "types": [
+            "manage"
+          ]
+        },
+        {
+          "subtype": "reason",
+          "types": [
+            "superuser",
+            "matched_direct",
+            "matched_role",
+            "node_default",
+            "default"
+          ]
+        },
+        {
+          "subtype": "commands",
+          "types": [
+            "name",
+            "usage",
+            "missing"
+          ]
+        },
+        {
+          "subtype": "log",
+          "types": [
+            "registered",
+            "command_failed",
+            "unsupported",
+            "identity_failed",
+            "created",
+            "deleted",
+            "inherited",
+            "granted",
+            "revoked",
+            "assigned",
+            "unassigned",
+            "decision",
+            "uninherit"
+          ]
+        }
+      ]
+    }
+  ]
+}
