@@ -33,8 +33,6 @@ require("nonebot_plugin_alconna")
 from arclet.alconna import Alconna, Args, Arparma, CommandMeta, Option, Subcommand, store_true
 from nonebot_plugin_alconna import At, on_alconna
 
-from .dingtalk import DingTalkCommandExtension
-
 __plugin_meta__ = PluginMetadata(
     name=Lang.uniperm.commands.name(),
     description=Lang.uniperm.cmd.perm.desc(),
@@ -140,7 +138,6 @@ perm_alc = Alconna(
 
 perm_cmd = on_alconna(
     perm_alc,
-    extensions=[DingTalkCommandExtension],
     use_cmd_start=True,
     auto_send_output=True,
     block=True,

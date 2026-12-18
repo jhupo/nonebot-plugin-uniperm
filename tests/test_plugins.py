@@ -23,7 +23,11 @@ def test_core_never_imports_commands_by_default():
     result = _start("""
         import sys, nonebot
         nonebot.init(driver="~none", uniperm_builtin_plugins=[])
+        nonebot.require("nonebot_plugin_uninfo")
+        from nonebot_plugin_uninfo.adapters import loaders
+        original_loaders = loaders.copy()
         core = nonebot.require("uniperm")
+        assert loaders == original_loaders
         assert core.__plugin__.metadata.type == "library"
         assert not core.__plugin__.matcher
         assert not core.nodes.list_nodes("uniperm.manage")

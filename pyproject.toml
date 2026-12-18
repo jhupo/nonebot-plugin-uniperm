@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "nonebot-plugin-uniperm"
-version = "0.3.0"
+version = "0.4.0"
 description = "Cross-platform RBAC and permission-node engine for NoneBot2 built on Uninfo and ORM."
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -42,12 +42,6 @@ commands = [
 sqlite = [
     "aiosqlite>=0.20.0",
 ]
-dingtalk = [
-    "nonebot-adapter-dingtalk @ git+https://github.com/jhupo/adapter-ding.git@v0.4.0",
-]
-dingtalk-dws = [
-    "nonebot-adapter-dingtalk-dws @ git+https://github.com/jhupo/nonebot-adapter-dingtalk-dws.git@v0.1.0",
-]
 dev = [
     "pytest>=8.2.0",
     "pytest-asyncio>=0.23.0",
@@ -58,9 +52,6 @@ dev = [
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/uniperm"]
-
-[tool.hatch.metadata]
-allow-direct-references = true
 
 [tool.ruff]
 target-version = "py311"

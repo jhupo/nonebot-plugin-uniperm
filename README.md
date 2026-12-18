@@ -5,8 +5,8 @@ The optional `/perm` application uses Alconna.
 
 ## Highlights
 
-- **Unified cross-platform identity**: built on `nonebot-plugin-uninfo`, so QQ / DingTalk / Feishu /
-  Telegram / Discord / Satori and custom adapters all resolve to the same subject model.
+- **Unified cross-platform identity**: UniPerm maps sessions provided by `nonebot-plugin-uninfo`
+  to a common subject model.
 - **Permission nodes + wildcards**: hierarchical dot-notation nodes (`kb.read`, `kb.*`, `*`) with
   explicit `allow` / `deny` and deterministic precedence.
 - **RBAC + direct ACL**: reusable roles with cycle-safe inheritance, per-subject direct grants and
@@ -20,12 +20,12 @@ The optional `/perm` application uses Alconna.
 Install the GitHub release with Git, choosing only the extras you need:
 
 ```bash
-pip install "nonebot-plugin-uniperm @ git+https://github.com/jhupo/nonebot-plugin-uniperm.git@v0.3.0"
-# Optional commands, SQLite and DingTalk DWS
-pip install "nonebot-plugin-uniperm[commands,sqlite,dingtalk-dws] @ git+https://github.com/jhupo/nonebot-plugin-uniperm.git@v0.3.0"
+pip install "nonebot-plugin-uniperm @ git+https://github.com/jhupo/nonebot-plugin-uniperm.git@v0.4.0"
+# Optional commands and SQLite
+pip install "nonebot-plugin-uniperm[commands,sqlite] @ git+https://github.com/jhupo/nonebot-plugin-uniperm.git@v0.4.0"
 ```
 
-For the original DingTalk adapter, use the `dingtalk` extra. Both adapters can be installed together.
+Install and configure platform adapters separately in your bot project.
 
 Requires Python 3.11–3.14.
 
@@ -51,20 +51,12 @@ require("uniperm.builtins.plugins.commands")
 The old `uniperm.commands` import is removed. Existing grants and roles need no migration.
 The examples use `/`; the actual prefix follows NoneBot `COMMAND_START`.
 
-### DingTalk DWS
+### Adapter support
 
-Register and configure `nonebot.adapters.dingtalk_dws.Adapter` in your bot. UniPerm detects it
-independently of the original DingTalk adapter. Neither requires Alconna for identity checks.
-For a bot with DWS, commands and SQLite, install `nonebot-plugin-uniperm[commands,dingtalk-dws,sqlite]`
-and enable the commands as above. In a group, use `/perm whoami` to inspect the
-actual keys before granting access. Mention the bot first if the group requires it.
-
-- `me` is `user:ding:<user_id>` (`senderOpenDingTalkId`, otherwise `senderId`).
-- `here` is `scene:ding:<group_id>` across all topics in the group.
-- Both adapters share `ding` rules. Matching keys reuse grants; different IDs are not linked.
-- Only `senderType=user` receives `MEMBER`. DWS does not report admin or internal/external roles.
-- Use plain text with `me`, `here` or explicit keys. Commands containing other mentions or
-  attachments are ignored, not stripped down to a different command.
+`/perm` uses Alconna and UniSeg for message handling. UniPerm does not supply platform-specific
+message parsers or identity adapters. Without uninfo support for an event, only `default` rules
+apply to non-superusers, and `me` and `here` are unavailable. Existing grants remain stored but
+only match when uninfo supplies the corresponding subjects.
 
 ## Quick start
 

@@ -108,7 +108,6 @@
       "missing": "请安装 nonebot-plugin-uniperm[commands] 后再加载管理命令。"
     },
     "log": {
-      "registered": "已注册身份适配器 {adapter}",
       "command_failed": "权限命令执行失败",
       "unsupported": "适配器 {adapter} 不支持此事件的身份解析，使用 default",
       "identity_failed": "适配器 {adapter} 无法提供有效身份",

@@ -167,7 +167,6 @@
         {
           "subtype": "log",
           "types": [
-            "registered",
             "command_failed",
             "unsupported",
             "identity_failed",

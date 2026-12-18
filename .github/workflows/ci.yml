@@ -11,7 +11,7 @@ jobs:
     strategy:
       matrix:
         python-version: ["3.11", "3.12", "3.13"]
-        extras: ["dev", "dev,commands,dingtalk,dingtalk-dws"]
+        extras: ["dev", "dev,commands"]
 
     steps:
       - uses: actions/checkout@v4
@@ -33,9 +33,8 @@ jobs:
         run: |
           .venv/bin/python - <<'PY'
           from importlib.util import find_spec
-          full = "commands" in "${{ matrix.extras }}"
-          for module in ("nonebot_plugin_alconna", "nonebot.adapters.dingtalk", "nonebot.adapters.dingtalk_dws"):
-              assert (find_spec(module) is not None) == full, module
+          commands = "commands" in "${{ matrix.extras }}"
+          assert (find_spec("nonebot_plugin_alconna") is not None) == commands
           PY
 
       - name: Run ruff

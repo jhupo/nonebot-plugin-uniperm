@@ -51,10 +51,7 @@ src/uniperm/
 │   ├── __init__.py        # Alconna 定义、perm_cmd、manage_guard、reply、主体参数解析
 │   ├── grant.py           # grant / revoke / assign / unassign / rules
 │   ├── role.py            # role create|delete|list|grant|revoke|inherit|uninherit
-│   ├── dingtalk.py        # 仅供 /perm 使用的局部消息扩展
 │   └── inspect.py         # whoami / nodes / check
-├── integrations/
-│   └── dingtalk/          # 原版和 DWS 身份映射，不依赖命令插件
 └── migrations/            # alembic 0001 / 0002
 ```
 
@@ -105,7 +102,7 @@ src/uniperm/
 `context_from_session(session)` 把 uninfo 的 `Session` 翻译成一条**从最具体到最宽泛**的链：
 
 - 私聊场景不产出带 `scene_id` 的主体（`scene_user` / `scene_role` / `scene`）；
-- 平台身份（群管理员、钉钉内部/外部）统一建模为 `Member.roles`，不另开主体类型；
+- 平台身份（如群管理员）统一建模为 `Member.roles`，不另开主体类型；
 - 先全部场景内角色、再全部平台角色，保证链按优先级单调不降；`dict.fromkeys` 去重。
 
 ### 6.3 上下文与降级
@@ -194,7 +191,7 @@ def perm_guard(node, *, on_deny=None) -> DependsInner
 
 安装 `nonebot-plugin-uniperm[commands]` 后，在加载核心前设置 `UNIPERM_BUILTIN_PLUGINS=["commands"]`，
 或先 `require("uniperm")` 再 `require("uniperm.builtins.plugins.commands")`。两者均由 NoneBot 去重。
-未安装命令依赖却显式启用时报告缺少的 extra。核心不依赖 Alconna，关闭命令仍可使用全部身份集成。
+未安装命令依赖却显式启用时报告缺少的 extra。核心不依赖 Alconna，关闭命令不影响 uninfo 身份解析。
 根帮助使用 `get_help()`，角色组使用 `format_node([arp.header_result, "role"])`。前缀跟随 NoneBot。
 
 单个 matcher `perm_cmd = on_alconna(perm_alc, use_cmd_start=True, auto_send_output=True,
@@ -218,7 +215,7 @@ block=True, priority=5)`；使用 `@perm_cmd.assign("路径", parameterless=[man
 - `@reply` 保留处理器签名并 统一收敛错误：`UniPermError` → `lang.require("uniperm", f"error.{code}").format(**params)`，
   框架控制流原样传播，其他异常 → `error.internal_error`。
 - 主体参数 `SubjectArg = At | str`（`At` 在前，真实 @ 段不会被字符串吞掉）：支持 `me` / `here` /
-  `@用户` / 显式主体键。`@用户` 依赖适配器注册了 uniseg loader；钉钉不提供，用 `me` / `here` / 显式键。
+  `@用户` / 显式主体键。`@用户` 依赖适配器注册了 uniseg loader。
 - 子命令处理器必须先于兜底帮助 `_on_perm_help` 注册（`from . import grant, inspect, role` 放在
   `@perm_cmd.handle()` 之前），否则兜底会永远抢先 `finish`。
 
@@ -244,7 +241,7 @@ Alconna 帮助和内置节点描述用 `LangItem.cast()` 延迟到显示时翻�
 新增或修改键后，在该目录依次运行 `tarina-lang schema` 和 `tarina-lang model`，同步提交生成文件。
 不要手改生成的 Python 模型和 Schema。仅调整译文时无需重新生成。
 
-日志复用 `logger_wrapper("UniPerm")`。配置和筛选由 NoneBot 负责。身份集成注册用 DEBUG，规则计算用 TRACE，
+日志复用 `logger_wrapper("UniPerm")`。配置和筛选由 NoneBot 负责。规则计算用 TRACE，
 已提交的角色、继承、指派、授权变更用 INFO。日志中的动态标签与换行先转义；回滚和重复请求不记录成功变更。
 运行日志不是带操作者、完整前后快照的审计记录。
 
@@ -260,21 +257,12 @@ Alconna 帮助和内置节点描述用 `LangItem.cast()` 延迟到显示时翻�
 
 两个缓存参数均必须非负，任一为零即关闭判定缓存。
 
-## 15. 钉钉集成（`integrations/dingtalk/`）
+## 15. 适配器职责边界
 
-`dingtalk/__init__.py` 分别探测 `nonebot.adapters.dingtalk` 和 `nonebot.adapters.dingtalk_dws`，
-按适配器名称向 uninfo 注册 Loader。两者可独立安装或共存；首次获取 fetcher 时才导入对应事件类型。
-`fetcher.py` 复用用户、场景和角色映射，不提供远程查询。两者共享 `SupportScope.ding`，
-相同主体键命中同一份规则，不推断不同 ID 的账号关系。
-
-- `main.py`：原版钉钉处理群聊、私聊和卡片回调。按 `is_admin` 生成 `ADMINISTRATOR` 或 `MEMBER`，
-  按 `identity` 追加 `INTERNAL` 或 `EXTERNAL`。非群聊以用户 ID 作为私聊场景。
-- `dws.py`：仅处理群消息。`me` 使用事件的 `user_id`（优先 `senderOpenDingTalkId`，否则 `senderId`），
-  `here` 使用 `group_id`，不按话题拆分。仅 `sender_type=user` 具有 `MEMBER`；会话缓存键包含发送者类型，
-  防止同 ID 的机器人复用成员角色。DWS 不推断管理权限或内外部身份。
-- `/perm` 的局部 Alconna 扩展读取两种钉钉适配器处理后的纯文本，允许适配器去除对机器人的提及。
-  其他提及、附件等非文本段不参与命令解析。目标用 `me`、`here` 或显式主体键。
-  不注册全局 uniseg loader、builder、exporter 或 `send_to`。
+`/perm` 的消息解析交给 Alconna 和 UniSeg，平台身份由 uninfo 提供。
+UniPerm 不按适配器名称分支，也不注册平台专用的消息扩展或身份映射。
+uninfo 不支持当前事件时，普通用户只有 `default` 主体，`me` 和 `here` 不可用。
+已有授权保留，只有会话产生相同主体键时才匹配。身份解析故障仍按第 6.3 节处理。
 
 ## 16. 公开 API
 
@@ -328,6 +316,6 @@ async def _handle(ctx: PermCtx):
 - `tests/conftest.py`：模块级 `nonebot.init()`（收集期就要 import uniperm）+ 注册假 uninfo fetcher +
   `FakeEvent` / `FakeMessage` / `FakeSegment`；每次 pytest 会话使用独立 SQLite 临时文件；`fresh_db` 每个用例重建表并 `cache.invalidate()`。
 - 覆盖：`test_nodes` / `test_decision` / `test_cache` / `test_subjects` / `test_store` /
-  `test_commands`（走真实 matcher，含 `on_deny` 回调与守卫）/ `test_dingtalk` / `test_dingtalk_dws`。
+  `test_commands`（走真实 matcher，含 `on_deny` 回调与守卫）。
 - `test_plugins` 使用独立进程验证默认、显式加载、前缀和缺依赖行为，`test_dependencies` 不依赖 Alconna。
 - CI：Python 3.11 / 3.12 / 3.13 分核心与完整两组执行 Ruff 和 pytest。

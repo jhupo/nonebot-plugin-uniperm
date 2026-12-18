@@ -108,7 +108,6 @@
       "missing": "Install nonebot-plugin-uniperm[commands] before loading permission commands."
     },
     "log": {
-      "registered": "Registered identity adapter {adapter}",
       "command_failed": "Permission command failed",
       "unsupported": "No identity for this event on {adapter}; using default",
       "identity_failed": "No valid identity available on {adapter}",

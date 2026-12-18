@@ -158,7 +158,6 @@ class UnipermCommands:
 
 
 class UnipermLog:
-    registered: LangItem = LangItem("uniperm", "log.registered")
     command_failed: LangItem = LangItem("uniperm", "log.command_failed")
     unsupported: LangItem = LangItem("uniperm", "log.unsupported")
     identity_failed: LangItem = LangItem("uniperm", "log.identity_failed")

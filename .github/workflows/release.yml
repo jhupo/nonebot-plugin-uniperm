@@ -30,7 +30,7 @@ jobs:
       - name: Install dependencies and verify tests
         run: |
           uv venv --python 3.12
-          uv pip install -e ".[dev,commands,dingtalk,dingtalk-dws]"
+          uv pip install -e ".[dev,commands]"
           .venv/bin/ruff check src tests
           .venv/bin/pytest -v
 
@@ -42,12 +42,12 @@ jobs:
         with:
           generate_release_notes: true
           body: |
-            **Breaking change:** The core library no longer loads Alconna or registers `/perm` by default.
-            Install the `commands` extra and set `UNIPERM_BUILTIN_PLUGINS=["commands"]` to enable it.
-            The old `uniperm.commands` module has been removed. Existing grants and roles need no migration.
+            **Breaking change:** UniPerm no longer bundles DingTalk or DingTalk DWS identity or command adapters.
+            Remove the `dingtalk` and `dingtalk-dws` extras and install adapters in your bot project.
+            Check UniSeg support for `/perm` and uninfo support for user, role and scene permissions before upgrading.
 
-            Adds DingTalk DWS identity support, plain-text commands for both DingTalk adapters,
-            localized change logs and stricter handling of failed identity lookups.
+            Existing grants remain stored. For unsupported events, only `default` applies to non-superusers;
+            `me` and `here` are unavailable. Review `default` grants before deploying.
           fail_on_unmatched_files: true
           files: |
             dist/*.whl

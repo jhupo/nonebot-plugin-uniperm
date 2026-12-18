@@ -509,11 +509,6 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "registered": {
-              "title": "registered",
-              "description": "value of lang item type 'registered'",
-              "type": "string"
-            },
             "command_failed": {
               "title": "command_failed",
               "description": "value of lang item type 'command_failed'",

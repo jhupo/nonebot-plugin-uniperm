@@ -6,7 +6,6 @@ from nonebot.plugin import PluginMetadata
 require("nonebot_plugin_orm")
 require("nonebot_plugin_uninfo")
 
-from . import integrations  # noqa: E402,F401
 from .config import Config, plugin_config  # noqa: E402
 from .decision import Decision, RuleRecord  # noqa: E402
 from .dependencies import DenyHandler, PermCtx, explain, perm_guard, require_perm  # noqa: E402
